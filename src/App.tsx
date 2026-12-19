@@ -1,0 +1,92 @@
+import React, { useRef, useState } from 'react';
+import { SAMPLE_LESSON_PACK } from './core/data/sampleLesson';
+import { DIFFICULTIES } from './core/types/difficulty';
+import {
+  DifficultyId,
+  GameSessionResult,
+  LessonPack,
+} from './core/types/lesson';
+import { HubScreen } from './hub/HubScreen';
+import { ResultModal } from './hub/ResultModal';
+import { WordDefenseGame } from './minigames/word-defense/WordDefenseGame';
+
+export const App: React.FC = () => {
+  const [lessonPack, setLessonPack] = useState<LessonPack>(SAMPLE_LESSON_PACK);
+  const [wordCount, setWordCount] = useState<number>(10);
+  const [difficultyId, setDifficultyId] = useState<DifficultyId>('normal');
+  const [soundEnabled, setSoundEnabled] = useState<boolean>(true);
+  const [activeMinigameId, setActiveMinigameId] = useState<string | null>(null);
+  const [sessionKey, setSessionKey] = useState<number>(1);
+  const [lastResult, setLastResult] = useState<GameSessionResult | null>(null);
+
+  const revokePreviousUrlsRef = useRef<(() => void) | null>(null);
+
+  const handleUpdateLessonPack = (pack: LessonPack, revokeFn: () => void) => {
+    revokePreviousUrlsRef.current?.();
+    revokePreviousUrlsRef.current = revokeFn;
+    setLessonPack(pack);
+    setWordCount((prev) => Math.min(prev, Math.max(1, pack.items.length)));
+  };
+
+  const handleResetDefaultPack = () => {
+    revokePreviousUrlsRef.current?.();
+    revokePreviousUrlsRef.current = null;
+    setLessonPack(SAMPLE_LESSON_PACK);
+    setWordCount(Math.min(10, SAMPLE_LESSON_PACK.items.length));
+  };
+
+  const handleStartMinigame = (minigameId: string) => {
+    setLastResult(null);
+    setSessionKey((k) => k + 1);
+    setActiveMinigameId(minigameId);
+  };
+
+  const handleReplay = () => {
+    setLastResult(null);
+    setSessionKey((k) => k + 1);
+  };
+
+  const handleBackToHub = () => {
+    setLastResult(null);
+    setActiveMinigameId(null);
+  };
+
+  return (
+    <main className="app-root">
+      {activeMinigameId === 'word-defense' ? (
+        <WordDefenseGame
+          key={sessionKey}
+          lessonPack={lessonPack}
+          wordCount={Math.min(wordCount, lessonPack.items.length)}
+          difficulty={DIFFICULTIES[difficultyId]}
+          soundEnabled={soundEnabled}
+          onFinish={setLastResult}
+          onExitToHub={handleBackToHub}
+        />
+      ) : (
+        <HubScreen
+          lessonPack={lessonPack}
+          wordCount={wordCount}
+          difficultyId={difficultyId}
+          soundEnabled={soundEnabled}
+          onUpdateLessonPack={handleUpdateLessonPack}
+          onResetDefaultPack={handleResetDefaultPack}
+          onChangeWordCount={setWordCount}
+          onChangeDifficulty={setDifficultyId}
+          onToggleSound={() => setSoundEnabled((s) => !s)}
+          onStartMinigame={handleStartMinigame}
+        />
+      )}
+
+      {lastResult && (
+        <ResultModal
+          result={lastResult}
+          onReplay={handleReplay}
+          onBackToHub={handleBackToHub}
+        />
+      )}
+    </main>
+  );
+};
+
+export default App;
