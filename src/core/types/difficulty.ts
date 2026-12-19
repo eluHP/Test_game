@@ -1,0 +1,43 @@
+import { DifficultyConfig, DifficultyId } from '../types/lesson';
+
+export const DIFFICULTIES: Record<DifficultyId, DifficultyConfig> = {
+  easy: {
+    id: 'easy',
+    label: 'Dễ',
+    description: '1→1→2 zombie, từ ngắn ra trước, gần đúng không bị trừ điểm',
+    phaseMaxZombies: [1, 1, 2],
+    grassLanes: 3,
+    gridCols: 8,
+    startCol: 7,
+    nearPenalty: 0,
+    missPenalty: -10,
+    preferShortFirst: true,
+    comboTrigger: 3,
+  },
+  normal: {
+    id: 'normal',
+    label: 'Tiêu chuẩn',
+    description: 'Nhịp chuẩn 1→2→3 zombie, gần đúng -15đ, sai -30đ, Combo x3 đẩy lùi',
+    phaseMaxZombies: [1, 2, 3],
+    grassLanes: 3,
+    gridCols: 8,
+    startCol: 7,
+    nearPenalty: -15,
+    missPenalty: -30,
+    preferShortFirst: false,
+    comboTrigger: 3,
+  },
+  hard: {
+    id: 'hard',
+    label: 'Thử thách',
+    description: '2→3→3 zombie xuất phát gần hơn, trừ điểm nặng (-25/-50), Combo x4',
+    phaseMaxZombies: [2, 3, 3],
+    grassLanes: 3,
+    gridCols: 8,
+    startCol: 6,
+    nearPenalty: -25,
+    missPenalty: -50,
+    preferShortFirst: false,
+    comboTrigger: 4,
+  },
+};
