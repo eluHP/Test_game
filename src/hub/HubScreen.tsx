@@ -20,7 +20,7 @@ interface HubScreenProps {
 interface MinigameVisualMeta {
   coverImage: string;
   skillTag: string;
-  accent: 'green' | 'amber';
+  accent: 'green' | 'amber' | 'blue';
 }
 
 const MINIGAME_VISUALS: Record<string, MinigameVisualMeta> = {
@@ -33,6 +33,11 @@ const MINIGAME_VISUALS: Record<string, MinigameVisualMeta> = {
     coverImage: '/assets/kitty-lost-story.jpg',
     skillTag: '🎧🃏 Nghe & Flashcard',
     accent: 'amber',
+  },
+  'mystery-tiles': {
+    coverImage: '/assets/mystery-tiles-cover.jpg',
+    skillTag: '🧩🔍 Lật ô đoán từ',
+    accent: 'blue',
   },
 };
 
@@ -385,6 +390,13 @@ export const HubScreen: React.FC<HubScreenProps> = ({
                 <p>
                   Tại mỗi ngã ba, nghe/đọc từ và chọn đúng 1 trong 3 flashcard để
                   nhận chỉ dẫn rẽ Trái/Phải về nhà (sai ẩn thẻ &amp; mất 1 ❤️).
+                </p>
+              </div>
+              <div className="rule-mini-item">
+                <strong>🧩 Mystery Tiles</strong>
+                <p>
+                  64 ô che ảnh mở dần theo thời gian: đoán càng nhanh điểm càng
+                  cao; mở hết ô sẽ hiện gợi ý chữ cái.
                 </p>
               </div>
             </div>

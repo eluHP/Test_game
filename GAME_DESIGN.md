@@ -1,7 +1,7 @@
 # Game Design Document (GDD) — Language Learning Minigame Hub
 
 > **Mục đích file:** Tài liệu sống (living document) lưu lại toàn bộ ý tưởng, quyết định thiết kế và kiến trúc kỹ thuật để team (User + AI) tiếp tục phát triển mà không bị mất ngữ cảnh.
-> **Trạng thái:** Đã hoàn thiện MVP Hub + Minigame 1 (*Word Defense*) + Minigame 2 (*Lost Kitty*) trên `localhost` (GDD v1.1).
+> **Trạng thái:** Đã hoàn thiện MVP Hub + Minigame 1 (*Word Defense*) + Minigame 2 (*Lost Kitty*) + Minigame 3 (*Mystery Tiles*) trên `localhost` (GDD v1.2).
 
 ---
 
@@ -30,12 +30,14 @@
   └── minigames/
       ├── registry.ts    # Đăng ký danh sách minigame trên Hub
       ├── word-defense/  # Minigame 1: Word Defense (PvZ gõ từ, mặc định mức Dễ)
-      └── listen-pick/   # Minigame 2: Lost Kitty (Flashcard tìm đường về nhà)
+      ├── listen-pick/   # Minigame 2: Lost Kitty (Flashcard tìm đường về nhà)
+      └── mystery-tiles/ # Minigame 3: Mystery Tiles (64 ô che ảnh mở dần đoán từ)
   ```
 
 ### 2.2. Các Minigame trong lộ trình
 - **Minigame 1: *Word Defense*** — Lấy cảm hứng từ *Plants vs. Zombies*, nhìn hình trên đầu zombie -> gõ từ/cụm từ để bắn (tích hợp sẵn mức độ **Dễ** để phù hợp cho trẻ).
 - **Minigame 2: *Lost Kitty*** — Dùng chung `LessonPack`, giúp chú mèo con đi lạc vượt qua từng ngã ba bằng cách nghe/đọc từ vựng và chọn đúng 1 trong 3 flashcard để nhận chỉ dẫn rẽ Trái/Phải về nhà.
+- **Minigame 3: *Mystery Tiles*** — Dùng chung `LessonPack`, ảnh flashcard bị che bởi 64 ô vuông (`8×8`) mở dần theo thời gian; người chơi gõ đoán từ càng nhanh điểm càng cao.
 
 ### 2.3. Thiết kế Minigame Hub
 - **Hero Banner:** Hiển thị cả 2 linh vật (*Cây Bắp Cải* & *Mèo Con*) cùng thẻ tóm tắt nhanh số từ đang nạp, số từ mỗi ván và nút bật/tắt âm thanh nhanh.
@@ -130,6 +132,15 @@ Người chơi gõ từ hoặc cụm từ vào thanh nhập từ và xác nhận
 
 ---
 
+## 3C. Thiết kế chi tiết Minigame 3: Mystery Tiles (64-Tile Reveal)
+
+- **Bố cục sân chơi (`16:9`):** Đồng bộ kích thước với Minigame 1 & 2 trên nền đồng cỏ hoa cúc (`mystery-tiles-bg.jpg`), gồm khung gỗ đựng ảnh flashcard bên trái được che kín bởi mặt phẳng **64 ô (`8×8`)** đồng màu liền mạch (không khoảng hở giữa các ô), bảng điểm tốc độ + linh vật bên phải, và thanh nhập từ toàn chiều ngang ở dưới (`Enter` / nút **Đoán!** hỗ trợ Telex/VNI/IME).
+- **Cơ chế mở ô theo thời gian:** Cứ mỗi `0.5s`, hệ thống tự động xóa ngẫu nhiên 1 ô che để hé lộ dần bức ảnh bên dưới.
+- **Tính điểm theo tốc độ:** Điểm tối đa mỗi từ là `300` điểm; mỗi ô đã mở ra bị trừ `5` điểm (`max(0, 300 - 5 × số ô đã mở)`). Nếu gõ gần đúng (`near`) mở thêm 2 ô hỗ trợ.
+- **Gợi ý khi mở hết 64 ô:** Nếu tất cả 64 ô đã được xóa hết mà người chơi vẫn chưa đoán được, game tự động mở **gợi ý 1–2 chữ cái đầu** (VD: `a p _ _ _`), kèm nút **🔊 Nghe phát âm** và **Bỏ qua từ này →** để tránh bị kẹt.
+
+---
+
 ## 4. Công cụ Dữ liệu cho Giáo viên & Developer (CSV Pipeline)
 
 - **Đầu vào cho giáo viên:**
@@ -174,4 +185,5 @@ Người chơi gõ từ hoặc cụm từ vào thanh nhập từ và xác nhận
 - [x] **Dữ liệu giáo viên:** Nạp qua giao diện (chọn thư mục CSV + ảnh nội bộ, hoặc chọn file CSV kèm link URL ảnh), qua bộ **Converter trung gian** chuyển sang `LessonPack` chuẩn.
 - [x] **Minigame Hub v2:** Thiết kế lại Hub với Hero hiển thị 2 linh vật, thẻ chọn minigame nổi bật có ảnh minh họa, khu vực nạp CSV và cấu hình ván chơi tinh gọn.
 - [x] **Minigame 2 (*Lost Kitty*):** Game flashcard theo cốt truyện mèo con đi lạc tìm đường về nhà; có màn hình cốt truyện + chọn 3 kiểu câu hỏi trước khi chơi; đợi bấm `"Mở câu hỏi ngay"` ở ngã ba đầu tiên; nhúng 3 flashcard trên nền ngã ba làm mờ và chỉ hiện rõ lại khi kết thúc lượt; dùng 3 mạng ❤️ (sai ẩn thẻ & mất 1 ❤️); thắng khi mèo đứng trước cửa ngôi nhà (`kitty-home-cottage.jpg`); khung sân chơi `16:9` đồng kích thước với *Word Defense*.
-- [x] **Kiến trúc & Công nghệ:** Web App chạy `localhost` (**React + TypeScript + Vite**) theo mô hình **Minigame Hub**; đã hoàn thiện Minigame 1 (*Word Defense*) và Minigame 2 (*Lost Kitty*).
+- [x] **Minigame 3 (*Mystery Tiles*):** Hiển thị 1 flashcard bị che bởi **64 ô (`8×8`)** tự động mở dần theo thời gian; gõ đoán nhanh để đạt điểm cao; khi mở hết 64 ô vẫn chưa đoán ra sẽ hiện **gợi ý 1–2 chữ cái**.
+- [x] **Kiến trúc & Công nghệ:** Web App chạy `localhost` (**React + TypeScript + Vite**) theo mô hình **Minigame Hub**; đã hoàn thiện Minigame 1 (*Word Defense*), Minigame 2 (*Lost Kitty*) và Minigame 3 (*Mystery Tiles*).

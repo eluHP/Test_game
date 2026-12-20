@@ -16,11 +16,16 @@ export const ResultModal: React.FC<ResultModalProps> = ({
   onBackToHub,
 }) => {
   const isKittyGame = result.minigameId === 'listen-pick';
+  const isTilesGame = result.minigameId === 'mystery-tiles';
 
   const heading = isKittyGame
     ? result.won
       ? 'Mèo con đã về tới nhà! 🏠🐱'
       : 'Mèo con bị đi lạc mất rồi! 😿'
+    : isTilesGame
+    ? result.won
+      ? 'Đoán hình siêu đỉnh! 🧩🎉'
+      : 'Hoàn thành lượt lật ô! 🧩'
     : result.won
     ? 'Chiến thắng tuyệt vời! 🎉'
     : 'Cây chạy vô nhà mất rồi! 🚪💨';
@@ -29,6 +34,8 @@ export const ResultModal: React.FC<ResultModalProps> = ({
     ? result.won
       ? 'Tuyệt vời! Bé đã giúp chú mèo vượt qua mọi ngã ba an toàn!'
       : 'Hết 3 mạng rồi, thử lại lần nữa để dẫn mèo về nhà nhé!'
+    : isTilesGame
+    ? 'Bé đã khám phá hết các bức ảnh bí ẩn trong bộ từ vựng!'
     : result.won
     ? 'Bé đã bảo vệ khu vườn và hoàn thành toàn bộ từ vựng!'
     : 'Đừng lo, thử lại lần nữa để ghi điểm cao hơn nhé!';
@@ -58,13 +65,17 @@ export const ResultModal: React.FC<ResultModalProps> = ({
               {result.clearedWords}/{result.totalTargetWords}
             </span>
             <span className="stat-label">
-              {isKittyGame ? 'Ngã ba đã qua' : 'Từ đã hạ'}
+              {isKittyGame
+                ? 'Ngã ba đã qua'
+                : isTilesGame
+                ? 'Ảnh đã đoán'
+                : 'Từ đã hạ'}
             </span>
           </div>
           <div className="stat-box">
             <span className="stat-num">{result.exactHits}</span>
             <span className="stat-label">
-              {isKittyGame ? 'Chọn đúng' : 'Bắn trúng 100%'}
+              {isKittyGame ? 'Chọn đúng' : 'Đoán đúng'}
             </span>
           </div>
           <div className="stat-box">

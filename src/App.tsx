@@ -5,6 +5,7 @@ import { GameSessionResult, LessonPack } from './core/types/lesson';
 import { HubScreen } from './hub/HubScreen';
 import { ResultModal } from './hub/ResultModal';
 import { ListenPickGame } from './minigames/listen-pick/ListenPickGame';
+import { MysteryTilesGame } from './minigames/mystery-tiles/MysteryTilesGame';
 import { WordDefenseGame } from './minigames/word-defense/WordDefenseGame';
 
 export const App: React.FC = () => {
@@ -61,6 +62,16 @@ export const App: React.FC = () => {
         />
       ) : activeMinigameId === 'listen-pick' ? (
         <ListenPickGame
+          key={sessionKey}
+          lessonPack={lessonPack}
+          wordCount={Math.min(wordCount, lessonPack.items.length)}
+          difficulty={DIFFICULTIES.easy}
+          soundEnabled={soundEnabled}
+          onFinish={setLastResult}
+          onExitToHub={handleBackToHub}
+        />
+      ) : activeMinigameId === 'mystery-tiles' ? (
+        <MysteryTilesGame
           key={sessionKey}
           lessonPack={lessonPack}
           wordCount={Math.min(wordCount, lessonPack.items.length)}

@@ -17,4 +17,12 @@ export const MINIGAME_REGISTRY: MinigameDescriptor[] = [
     badge: 'Đang mở',
     available: true,
   },
+  {
+    id: 'mystery-tiles',
+    title: 'Mystery Tiles',
+    subtitle:
+      'Ảnh flashcard bị che bởi 64 ô bí ẩn mở dần theo thời gian: đoán càng nhanh điểm càng cao, mở hết ô sẽ hiện gợi ý chữ cái!',
+    badge: 'Đang mở',
+    available: true,
+  },
 ];
