@@ -1,5 +1,6 @@
 import React from 'react';
 import { speakVocabulary } from '../core/audio/tts';
+import { CatMascot } from '../minigames/listen-pick/CatMascot';
 import { SproutMascot } from '../core/mascot/SproutMascot';
 import { GameSessionResult } from '../core/types/lesson';
 
@@ -14,22 +15,36 @@ export const ResultModal: React.FC<ResultModalProps> = ({
   onReplay,
   onBackToHub,
 }) => {
+  const isKittyGame = result.minigameId === 'listen-pick';
+
+  const heading = isKittyGame
+    ? result.won
+      ? 'Mèo con đã về tới nhà! 🏠🐱'
+      : 'Mèo con bị đi lạc mất rồi! 😿'
+    : result.won
+    ? 'Chiến thắng tuyệt vời! 🎉'
+    : 'Cây chạy vô nhà mất rồi! 🚪💨';
+
+  const subtitle = isKittyGame
+    ? result.won
+      ? 'Tuyệt vời! Bé đã giúp chú mèo vượt qua mọi ngã ba an toàn!'
+      : 'Hết 3 mạng rồi, thử lại lần nữa để dẫn mèo về nhà nhé!'
+    : result.won
+    ? 'Bé đã bảo vệ khu vườn và hoàn thành toàn bộ từ vựng!'
+    : 'Đừng lo, thử lại lần nữa để ghi điểm cao hơn nhé!';
+
   return (
     <div className="result-backdrop" role="dialog" aria-modal="true">
       <div className="result-card">
         <div className="result-header">
-          <SproutMascot mood={result.won ? 'happy' : 'oops'} size={96} />
+          {isKittyGame ? (
+            <CatMascot mood={result.won ? 'home' : 'oops'} size={96} />
+          ) : (
+            <SproutMascot mood={result.won ? 'happy' : 'oops'} size={96} />
+          )}
           <div>
-            <h2>
-              {result.won
-                ? 'Chiến thắng tuyệt vời! 🎉'
-                : 'Cây chạy vô nhà mất rồi! 🚪💨'}
-            </h2>
-            <p className="result-sub">
-              {result.won
-                ? 'Bé đã bảo vệ khu vườn và hoàn thành toàn bộ từ vựng!'
-                : 'Đừng lo, thử lại lần nữa để ghi điểm cao hơn nhé!'}
-            </p>
+            <h2>{heading}</h2>
+            <p className="result-sub">{subtitle}</p>
           </div>
         </div>
 
@@ -42,15 +57,23 @@ export const ResultModal: React.FC<ResultModalProps> = ({
             <span className="stat-num">
               {result.clearedWords}/{result.totalTargetWords}
             </span>
-            <span className="stat-label">Từ đã hạ</span>
+            <span className="stat-label">
+              {isKittyGame ? 'Ngã ba đã qua' : 'Từ đã hạ'}
+            </span>
           </div>
           <div className="stat-box">
             <span className="stat-num">{result.exactHits}</span>
-            <span className="stat-label">Bắn trúng 100%</span>
+            <span className="stat-label">
+              {isKittyGame ? 'Chọn đúng' : 'Bắn trúng 100%'}
+            </span>
           </div>
           <div className="stat-box">
-            <span className="stat-num">{result.nearHits}</span>
-            <span className="stat-label">Gần đúng</span>
+            <span className="stat-num">
+              {isKittyGame ? result.misses : result.nearHits}
+            </span>
+            <span className="stat-label">
+              {isKittyGame ? 'Chọn sai' : 'Gần đúng'}
+            </span>
           </div>
         </div>
 

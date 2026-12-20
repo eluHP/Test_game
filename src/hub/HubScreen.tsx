@@ -2,32 +2,47 @@ import React, { useRef, useState } from 'react';
 import { generateSampleCsv } from '../core/csv/converter';
 import { loadFilesToLessonPack } from '../core/csv/browserLoader';
 import { SproutMascot } from '../core/mascot/SproutMascot';
-import { DIFFICULTIES } from '../core/types/difficulty';
-import { DifficultyId, LessonPack } from '../core/types/lesson';
+import { LessonPack } from '../core/types/lesson';
+import { CatMascot } from '../minigames/listen-pick/CatMascot';
 import { MINIGAME_REGISTRY } from '../minigames/registry';
 
 interface HubScreenProps {
   lessonPack: LessonPack;
   wordCount: number;
-  difficultyId: DifficultyId;
   soundEnabled: boolean;
   onUpdateLessonPack: (pack: LessonPack, revokeFn: () => void) => void;
   onResetDefaultPack: () => void;
   onChangeWordCount: (count: number) => void;
-  onChangeDifficulty: (id: DifficultyId) => void;
   onToggleSound: () => void;
   onStartMinigame: (minigameId: string) => void;
 }
 
+interface MinigameVisualMeta {
+  coverImage: string;
+  skillTag: string;
+  accent: 'green' | 'amber';
+}
+
+const MINIGAME_VISUALS: Record<string, MinigameVisualMeta> = {
+  'word-defense': {
+    coverImage: '/assets/pvz-yard-map.jpg',
+    skillTag: '⌨️ Gõ từ & Chính tả',
+    accent: 'green',
+  },
+  'listen-pick': {
+    coverImage: '/assets/kitty-lost-story.jpg',
+    skillTag: '🎧🃏 Nghe & Flashcard',
+    accent: 'amber',
+  },
+};
+
 export const HubScreen: React.FC<HubScreenProps> = ({
   lessonPack,
   wordCount,
-  difficultyId,
   soundEnabled,
   onUpdateLessonPack,
   onResetDefaultPack,
   onChangeWordCount,
-  onChangeDifficulty,
   onToggleSound,
   onStartMinigame,
 }) => {
@@ -71,34 +86,122 @@ export const HubScreen: React.FC<HubScreenProps> = ({
 
   return (
     <div className="hub-container">
-      {/* Hero Banner with Signature Mascot */}
+      {/* Hero Header with Both Mascots & Quick Status */}
       <header className="hub-hero">
-        <div className="hero-mascot">
-          <SproutMascot mood="happy" size={115} />
+        <div className="hero-left">
+          <div className="hero-mascots-pair" aria-hidden="true">
+            <SproutMascot mood="happy" size={88} />
+            <CatMascot mood="happy" size={80} />
+          </div>
+          <div className="hero-text">
+            <span className="hero-badge">SproutWord • Language Learning Hub</span>
+            <h1>Học Ngoại Ngữ Qua Minigame</h1>
+            <p>
+              Nạp 1 bộ từ vựng CSV dùng chung — luyện từ vựng, chính tả và nghe
+              hiểu qua các trò chơi sinh động.
+            </p>
+          </div>
         </div>
-        <div className="hero-text">
-          <span className="hero-badge">SproutWord • Language Learning Hub</span>
-          <h1>Học Ngoại Ngữ Qua Minigame</h1>
-          <p>
-            Giáo viên nạp 1 bộ bài học CSV duy nhất — học sinh luyện từ vựng,
-            chính tả và phát âm qua nhiều minigame sinh động.
-          </p>
+
+        <div className="hero-summary-pills">
+          <div className="hero-stat-pill">
+            <span>📚 Bộ từ</span>
+            <strong>{lessonPack.items.length} từ ({lessonPack.language.toUpperCase()})</strong>
+          </div>
+          <div className="hero-stat-pill">
+            <span>🎯 Mỗi ván</span>
+            <strong>{effectiveWordCount} từ</strong>
+          </div>
+          <button
+            type="button"
+            className={`hero-sound-pill ${soundEnabled ? 'is-on' : 'is-off'}`}
+            onClick={onToggleSound}
+            title="Bật/tắt tự động đọc phát âm"
+          >
+            {soundEnabled ? '🔊 Âm thanh: Bật' : '🔇 Âm thanh: Tắt'}
+          </button>
         </div>
       </header>
 
-      <div className="hub-grid">
-        {/* Left Column: Teacher CSV Pipeline & Session Settings */}
-        <section className="hub-panel">
-          <h2>1. Bộ từ vựng buổi học (CSV + Ảnh)</h2>
+      {/* Section 1: Featured Minigame Arcade Cards */}
+      <section className="hub-games-section" aria-label="Chọn Minigame">
+        <div className="hub-section-head">
+          <h2>🎮 Chọn Minigame để chơi ngay</h2>
+          <span className="hub-section-sub">
+            Dùng chung bộ <strong>{lessonPack.title}</strong> • {effectiveWordCount} từ mỗi ván
+          </span>
+        </div>
 
-          <div className="lesson-summary-box">
-            <div>
-              <div className="lesson-title">{lessonPack.title}</div>
-              <div className="lesson-meta">
-                Tổng số từ: <strong>{lessonPack.items.length}</strong> • Ngôn
-                ngữ chính: <strong>{lessonPack.language.toUpperCase()}</strong>
-              </div>
-            </div>
+        <div className="minigame-showcase-grid">
+          {MINIGAME_REGISTRY.map((mg) => {
+            const visual = MINIGAME_VISUALS[mg.id];
+            return (
+              <article
+                key={mg.id}
+                className={`minigame-card-v2 ${
+                  mg.available ? 'is-available' : 'is-upcoming'
+                } accent-${visual?.accent ?? 'green'}`}
+              >
+                <div className="mg-cover-wrap">
+                  {visual && (
+                    <img
+                      src={visual.coverImage}
+                      alt={mg.title}
+                      className="mg-cover-img"
+                      draggable={false}
+                    />
+                  )}
+                  <div className="mg-cover-overlay" />
+                  <div className="mg-cover-badges">
+                    <span className="mg-skill-tag">
+                      {visual?.skillTag ?? '🎯 Minigame'}
+                    </span>
+                    <span
+                      className={`mg-badge ${
+                        mg.available ? 'badge-live' : 'badge-soon'
+                      }`}
+                    >
+                      {mg.badge}
+                    </span>
+                  </div>
+                  <div className="mg-cover-mascot">
+                    {mg.id === 'listen-pick' ? (
+                      <CatMascot mood="curious" size={76} />
+                    ) : (
+                      <SproutMascot mood="happy" size={72} />
+                    )}
+                  </div>
+                </div>
+
+                <div className="mg-card-body">
+                  <h3>{mg.title}</h3>
+                  <p>{mg.subtitle}</p>
+                  {mg.available ? (
+                    <button
+                      type="button"
+                      className={`btn-play mg-play-btn accent-${visual?.accent ?? 'green'}`}
+                      onClick={() => onStartMinigame(mg.id)}
+                    >
+                      Chơi ngay ({effectiveWordCount} từ) ▶
+                    </button>
+                  ) : (
+                    <button type="button" className="btn-disabled" disabled>
+                      Đang lên kế hoạch phát triển
+                    </button>
+                  )}
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* Section 2: Teacher CSV Pipeline & Session Config */}
+      <div className="hub-grid">
+        {/* Left Panel: Lesson Pack & CSV Loader */}
+        <section className="hub-panel">
+          <div className="panel-title-row">
+            <h2>📂 1. Bộ từ vựng buổi học (CSV + Ảnh)</h2>
             {lessonPack.source !== 'builtin' && (
               <button
                 type="button"
@@ -108,12 +211,25 @@ export const HubScreen: React.FC<HubScreenProps> = ({
                   setLoadStatus('Đã quay về bộ từ vựng mẫu mặc định.');
                 }}
               >
-                Dùng lại bộ mẫu
+                ↺ Dùng lại bộ mẫu
               </button>
             )}
           </div>
 
-          {/* Hidden inputs for Way C (CSV file) & Way A (Folder with CSV + images) */}
+          <div className="lesson-summary-box">
+            <div>
+              <div className="lesson-title">{lessonPack.title}</div>
+              <div className="lesson-meta">
+                Tổng số từ: <strong>{lessonPack.items.length}</strong> • Ngôn
+                ngữ chính: <strong>{lessonPack.language.toUpperCase()}</strong>
+              </div>
+            </div>
+            <span className="lesson-source-tag">
+              {lessonPack.source === 'builtin' ? 'Bộ mẫu sẵn' : 'CSV tùy chỉnh'}
+            </span>
+          </div>
+
+          {/* Hidden inputs for CSV file & Folder (CSV + images) */}
           <input
             ref={csvInputRef}
             type="file"
@@ -132,35 +248,36 @@ export const HubScreen: React.FC<HubScreenProps> = ({
             onChange={handleFilesSelected}
           />
 
-          <div className="csv-actions">
-            <button
-              type="button"
-              className="btn-primary"
-              onClick={() => csvInputRef.current?.click()}
-            >
-              📄 Chọn file CSV
-            </button>
-            <button
-              type="button"
-              className="btn-secondary"
-              onClick={() => folderInputRef.current?.click()}
-            >
-              📁 Chọn thư mục (CSV + Ảnh)
-            </button>
-            <button
-              type="button"
-              className="btn-link"
-              onClick={handleDownloadSampleCsv}
-            >
-              ⬇ Tải CSV mẫu
-            </button>
+          <div className="csv-dropzone-box">
+            <div className="csv-actions">
+              <button
+                type="button"
+                className="btn-primary"
+                onClick={() => csvInputRef.current?.click()}
+              >
+                📄 Chọn file CSV
+              </button>
+              <button
+                type="button"
+                className="btn-secondary"
+                onClick={() => folderInputRef.current?.click()}
+              >
+                📁 Chọn thư mục (CSV + Ảnh)
+              </button>
+              <button
+                type="button"
+                className="btn-link"
+                onClick={handleDownloadSampleCsv}
+              >
+                ⬇ Tải CSV mẫu
+              </button>
+            </div>
+            <p className="helper-note">
+              Hỗ trợ tên file ảnh trong thư mục (<code>apple.png</code>) hoặc
+              link URL ảnh trực tiếp (<code>https://...</code>) trong cột{' '}
+              <code>image</code>.
+            </p>
           </div>
-
-          <p className="helper-note">
-            Hỗ trợ tên file ảnh trong thư mục (<code>apple.png</code>) hoặc
-            link URL ảnh trực tiếp (<code>https://...</code>) trong cột{' '}
-            <code>image</code>.
-          </p>
 
           {loadStatus && <div className="status-toast">{loadStatus}</div>}
 
@@ -177,7 +294,7 @@ export const HubScreen: React.FC<HubScreenProps> = ({
 
           <button
             type="button"
-            className="btn-link"
+            className="btn-preview-toggle"
             onClick={() => setShowPreview((p) => !p)}
           >
             {showPreview
@@ -198,17 +315,19 @@ export const HubScreen: React.FC<HubScreenProps> = ({
               ))}
             </div>
           )}
+        </section>
 
-          <hr className="panel-divider" />
+        {/* Right Panel: Session Config & Quick Rules */}
+        <section className="hub-panel">
+          <h2>⚙️ 2. Cấu hình ván chơi</h2>
 
-          <h2>2. Cấu hình ván chơi</h2>
-          <div className="setting-row">
-            <label htmlFor="word-count-range">
-              Số từ random cho ván này:{' '}
-              <strong>
+          <div className="setting-card">
+            <div className="setting-row-head">
+              <label htmlFor="word-count-range">Số từ random cho ván này</label>
+              <span className="count-badge">
                 {effectiveWordCount} / {maxWords} từ
-              </strong>
-            </label>
+              </span>
+            </div>
             <div className="count-controls">
               <input
                 id="word-count-range"
@@ -230,102 +349,45 @@ export const HubScreen: React.FC<HubScreenProps> = ({
                       }`}
                       onClick={() => onChangeWordCount(preset)}
                     >
-                      {preset === maxWords ? `Tất cả (${preset})` : preset}
+                      {preset === maxWords ? `Tất cả (${preset})` : `${preset} từ`}
                     </button>
                   ))}
               </div>
             </div>
           </div>
 
-          <div className="setting-row">
-            <span className="setting-label">Mức độ chơi:</span>
-            <div className="difficulty-pills">
-              {(Object.keys(DIFFICULTIES) as DifficultyId[]).map((id) => {
-                const cfg = DIFFICULTIES[id];
-                return (
-                  <button
-                    key={id}
-                    type="button"
-                    className={`chip-btn ${difficultyId === id ? 'active' : ''}`}
-                    onClick={() => onChangeDifficulty(id)}
-                    title={cfg.description}
-                  >
-                    {cfg.label} ({cfg.phaseMaxZombies.join('→')})
-                  </button>
-                );
-              })}
-            </div>
-            <p className="helper-note">{DIFFICULTIES[difficultyId].description}</p>
-          </div>
-
-          <div className="setting-row inline-row">
+          <div className="setting-card setting-sound-card">
             <label className="checkbox-label">
               <input
                 type="checkbox"
                 checked={soundEnabled}
                 onChange={onToggleSound}
               />
-              <span>Tự động đọc phát âm từ (Audio / TTS) khi bắn trúng</span>
-            </label>
-          </div>
-        </section>
-
-        {/* Right Column: Minigames Hub Selection */}
-        <section className="hub-panel">
-          <h2>3. Chọn Minigame</h2>
-          <div className="minigame-list">
-            {MINIGAME_REGISTRY.map((mg) => (
-              <div
-                key={mg.id}
-                className={`minigame-card ${
-                  mg.available ? 'is-available' : 'is-upcoming'
-                }`}
-              >
-                <div className="minigame-card-top">
-                  <h3>{mg.title}</h3>
-                  <span
-                    className={`mg-badge ${
-                      mg.available ? 'badge-live' : 'badge-soon'
-                    }`}
-                  >
-                    {mg.badge}
-                  </span>
-                </div>
-                <p>{mg.subtitle}</p>
-                {mg.available ? (
-                  <button
-                    type="button"
-                    className="btn-play"
-                    onClick={() => onStartMinigame(mg.id)}
-                  >
-                    Chơi ngay ({effectiveWordCount} từ) ▶
-                  </button>
-                ) : (
-                  <button type="button" className="btn-disabled" disabled>
-                    Đang lên kế hoạch phát triển
-                  </button>
-                )}
+              <div>
+                <strong>Tự động đọc phát âm từ (Audio / TTS) trong game</strong>
+                <small>Phát âm tiếng Anh/ngoại ngữ tự động khi chuyển câu hoặc chọn mục tiêu</small>
               </div>
-            ))}
+            </label>
           </div>
 
           <div className="rules-quickref">
-            <h3>📖 Luật nhanh Word Defense</h3>
-            <ul>
-              <li>Click chuột vào zombie để chọn/đổi mục tiêu.</li>
-              <li>
-                Gõ đúng 100%: hạ zombie (chạy lùi về sau) &amp; các zombie khác
-                dừng lại.
-              </li>
-              <li>
-                Từ ≥ 4 chữ cái gõ gần đúng: lần 1 trừ 50% máu, lần 2 còn 1 chút
-                máu và zombie nhấp nháy.
-              </li>
-              <li>
-                Bắn trượt hoặc gần đúng: mọi zombie tiến lên 1 ô. Tới vạch ⚠️ là
-                cây chạy vô nhà!
-              </li>
-            </ul>
+            <h3>📖 Luật chơi nhanh</h3>
+            <div className="rules-cards-mini">
+              <div className="rule-mini-item">
+                <strong>🥬 Word Defense</strong>
+                <p>
+                  Click zombie để chọn mục tiêu, gõ đúng 100% để hạ zombie (gần
+                  đúng/trượt zombie tiến 1 ô).
+                </p>
+              </div>
+              <div className="rule-mini-item">
+                <strong>🐱 Lost Kitty</strong>
+                <p>
+                  Tại mỗi ngã ba, nghe/đọc từ và chọn đúng 1 trong 3 flashcard để
+                  nhận chỉ dẫn rẽ Trái/Phải về nhà (sai ẩn thẻ &amp; mất 1 ❤️).
+                </p>
+              </div>
+            </div>
           </div>
         </section>
       </div>

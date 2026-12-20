@@ -1,7 +1,7 @@
 # Game Design Document (GDD) — Language Learning Minigame Hub
 
 > **Mục đích file:** Tài liệu sống (living document) lưu lại toàn bộ ý tưởng, quyết định thiết kế và kiến trúc kỹ thuật để team (User + AI) tiếp tục phát triển mà không bị mất ngữ cảnh.
-> **Trạng thái:** Đã chốt thiết kế cốt lõi (GDD v1.0) — Sẵn sàng sang giai đoạn dựng khung Web App trên `localhost` khi người dùng xác nhận.
+> **Trạng thái:** Đã hoàn thiện MVP Hub + Minigame 1 (*Word Defense*) + Minigame 2 (*Lost Kitty*) trên `localhost` (GDD v1.1).
 
 ---
 
@@ -26,15 +26,21 @@
   │   ├── audio/         # Phát file audio hoặc fallback Text-to-Speech (TTS)
   │   ├── mascot/        # Cây Signature Mascot (dùng chung toàn Hub)
   │   └── types/         # Interface chung: LessonPack, MinigameProps, DifficultyConfig
-  ├── hub/               # Màn hình chính chọn Minigame, nạp CSV, chọn số lượng từ
+  ├── hub/               # HubScreen (thẻ minigame có ảnh minh họa, nạp CSV, số từ, âm thanh) & ResultModal
   └── minigames/
-      ├── word-defense/  # Minigame 1: PvZ gõ từ (MVP)
-      └── listen-pick/   # Minigame 2 (sắp tới): Nghe âm chọn hình
+      ├── registry.ts    # Đăng ký danh sách minigame trên Hub
+      ├── word-defense/  # Minigame 1: Word Defense (PvZ gõ từ, mặc định mức Dễ)
+      └── listen-pick/   # Minigame 2: Lost Kitty (Flashcard tìm đường về nhà)
   ```
 
 ### 2.2. Các Minigame trong lộ trình
-- **Minigame 1 (MVP): *Word Defense*** — Lấy cảm hứng từ *Plants vs. Zombies*, nhìn hình trên đầu zombie -> gõ từ/cụm từ để bắn.
-- **Minigame 2 (Giai đoạn tiếp theo): *Nghe âm chọn hình (Listen & Pick)*** — Dùng chung `LessonPack`, phát âm thanh (audio/TTS) để trẻ nghe và chọn đúng hình ảnh tương ứng.
+- **Minigame 1: *Word Defense*** — Lấy cảm hứng từ *Plants vs. Zombies*, nhìn hình trên đầu zombie -> gõ từ/cụm từ để bắn (tích hợp sẵn mức độ **Dễ** để phù hợp cho trẻ).
+- **Minigame 2: *Lost Kitty*** — Dùng chung `LessonPack`, giúp chú mèo con đi lạc vượt qua từng ngã ba bằng cách nghe/đọc từ vựng và chọn đúng 1 trong 3 flashcard để nhận chỉ dẫn rẽ Trái/Phải về nhà.
+
+### 2.3. Thiết kế Minigame Hub
+- **Hero Banner:** Hiển thị cả 2 linh vật (*Cây Bắp Cải* & *Mèo Con*) cùng thẻ tóm tắt nhanh số từ đang nạp, số từ mỗi ván và nút bật/tắt âm thanh nhanh.
+- **Thẻ chọn Minigame trực quan:** Đặt nổi bật ngay dưới Hero với ảnh minh họa thật, nhãn kỹ năng, linh vật và nút **Chơi ngay**.
+- **Cấu hình ván chơi tinh gọn:** Bỏ phần chọn mức độ khó trên Hub (Word Defense tự dùng mức **Dễ**); giáo viên/người chơi chỉ cần nạp CSV/thư mục ảnh, chọn **số từ random** và bật/tắt **tự động phát âm (Audio/TTS)**.
 
 ---
 
@@ -102,6 +108,28 @@ Người chơi gõ từ hoặc cụm từ vào thanh nhập từ và xác nhận
 
 ---
 
+## 3B. Thiết kế chi tiết Minigame 2: Lost Kitty (Flashcard Path)
+
+### 3B.1. Cốt truyện & Màn hình mở đầu (trước khi vào ván)
+- **Màn hình cốt truyện 3 bước** hiển thị độc lập trước khi vào sân chơi:
+  1. *Cốt truyện:* Chú mèo cam mải đuổi theo bươm bướm nên bị đi lạc trong rừng (`kitty-lost-story.jpg`), xa xa là ngôi nhà cần tìm đường về.
+  2. *Luật chơi tại ngã ba:* Minh họa bằng cảnh ngã ba (`kitty-crossroads-map.jpg`) + mèo con (`cute-lost-cat.png`). Có nút **Bỏ qua cốt truyện** để nhảy nhanh sang chọn chế độ.
+  3. *Chọn kiểu câu hỏi:* Người chơi chọn 1 trong 3 kiểu trước khi bấm **Bắt đầu hành trình!**:
+     - **Nghe & Đọc chữ:** Hiện từ vựng + tự động phát âm.
+     - **Chỉ nghe (Audio):** Ẩn chữ, chỉ nghe phát âm để luyện phản xạ nghe.
+     - **Chỉ đọc chữ:** Hiện từ vựng trên biển nhắc (có nút loa hỗ trợ khi cần).
+
+### 3B.2. Sân chơi & Nhịp chuyển cảnh tại mỗi ngã ba
+- **Khung hiển thị chính (`16:9`):** Kích thước đồng bộ bằng với sân chơi của *Word Defense*.
+- **Ngã ba đầu tiên:** Sau khi kết thúc hướng dẫn, hiện rõ cảnh ngã ba và mèo con kèm bong bóng thoại; **chờ người dùng bấm `"Mở câu hỏi ngay →"`** (hoặc `Enter`/`Space`) mới chuyển sang câu hỏi. Từ các ngã ba tiếp theo sẽ mở thẳng flashcard luôn.
+- **Nhúng Flashcard trên nền mờ:** Khi câu hỏi đang mở, bộ 3 flashcard (1 đáp án đúng + 2 thẻ nhiễu không trùng lặp) và phần câu hỏi nằm trực tiếp trên sân chơi, đồng thời ảnh ngã ba & chú mèo phía sau được **làm mờ**.
+- **Kết thúc lượt & Rẽ đường:**
+  - **Chọn sai:** Ẩn flashcard vừa chọn và trừ **1 ❤️** (tổng **3 mạng** cho cả hành trình). Nếu hết 3 ❤️ → tắt lớp flashcard để hiện rõ mèo con bị lạc (`😿`) và chuyển sang bảng kết quả thua.
+  - **Chọn đúng:** Tắt lớp flashcard để nền ngã ba hiện **rõ nét** trở lại; biển chỉ đường bật sáng hướng **Rẽ Trái ⬅️** hoặc **Rẽ Phải ➡️** kèm nút mũi tên để người chơi bấm cho mèo chạy sang ngã ba tiếp theo (hỗ trợ phím `1`/`2`/`3`, `R`, `←`/`→`).
+- **Chiến thắng (Về tới nhà):** Sau khi trả lời đúng và rẽ ở ngã ba cuối cùng, sân chơi chuyển sang hình ngôi nhà gỗ ấm áp (`kitty-home-cottage.jpg`) với mèo con đứng vui vẻ trước cửa nhà (`🏠`) trước khi mở bảng tổng kết điểm.
+
+---
+
 ## 4. Công cụ Dữ liệu cho Giáo viên & Developer (CSV Pipeline)
 
 - **Đầu vào cho giáo viên:**
@@ -131,17 +159,19 @@ Người chơi gõ từ hoặc cụm từ vào thanh nhập từ và xác nhận
 
 ---
 
-## 6. Nhật ký Quyết định (Decision Log — GDD v1.0)
+## 6. Nhật ký Quyết định (Decision Log — GDD v1.0 → v1.1)
 
-- [x] Cảm hứng PvZ, 1 cây duy nhất (Kiểu 1: Cây mầm/hoa hướng dương đeo kính tri thức, miệng loa thổi hạt ánh sáng) + nhiều zombie mang đồ vật trên đầu.
+- [x] Cảm hứng PvZ, 1 cây duy nhất (Cây Bắp Cải đeo kính tri thức bắn đạn vòng cung) + nhiều zombie mang đồ vật trên đầu.
 - [x] **Bố cục sân PvZ:** Tổng 5 hàng — **3 hàng cỏ giữa (3 × 8 ô)** hoạt động, **2 hàng ngoài cùng là đất**.
-- [x] **Nhịp Spawn theo giai đoạn:** Đầu ván 1 zombie -> giữa ván 2 -> gần cuối 3; hạ 1 ra 1; cấu trúc sẵn `DifficultyConfig` để mở rộng mức Dễ/Trung bình/Khó.
+- [x] **Nhịp Spawn theo giai đoạn:** Đầu ván 1 zombie -> giữa ván 2 -> gần cuối 3; hạ 1 ra 1; cấu trúc sẵn `DifficultyConfig` và mặc định tích hợp mức **Dễ** trực tiếp cho *Word Defense* (bỏ chọn mức độ trên Hub).
 - [x] Phản hồi cây bằng chữ khen/khích lệ (`"Great!"`, `"Good job!"`, `"Try it!"`...).
 - [x] Zombie bị hạ thì **chạy lùi nhanh về sau**.
 - [x] **Di chuyển theo lượt bắn:** Bắn trượt hoặc gần đúng -> tất cả zombie tiến 1 ô; bắn trúng (100%) -> tất cả zombie dừng lại.
 - [x] **Thua cuộc:** Zombie tới vạch gần cây -> **cây đạp cửa chạy thẳng vào nhà** và tính điểm.
 - [x] **Thắng cuộc & Random từ:** Chọn số từ mỗi ván (VD: random 10 từ từ CSV 40 từ) -> thắng khi hạ hết list từ đã random.
-- [x] **Target:** Click chuột vào zombie để chọn mục tiêu.
+- [x] **Target:** Click chuột vào zombie để chọn mục tiêu (hoặc `Tab` / `↑ ↓`).
 - [x] **Logic gần đúng:** Chỉ áp dụng cho từ/cụm từ **≥ 4 chữ cái** (4–6 ký tự: sai tối đa 1; ≥ 7 ký tự: sai tối đa 2). Lần 1 trừ 50% máu; lần 2 liên tiếp giữ lại 1 chút máu và **zombie nhấp nháy** để báo hiệu.
 - [x] **Dữ liệu giáo viên:** Nạp qua giao diện (chọn thư mục CSV + ảnh nội bộ, hoặc chọn file CSV kèm link URL ảnh), qua bộ **Converter trung gian** chuyển sang `LessonPack` chuẩn.
-- [x] **Kiến trúc & Công nghệ:** Web App chạy `localhost` (**React + TypeScript + Vite**) theo mô hình **Minigame Hub**; Minigame 1 là *Word Defense*, Minigame 2 dự kiến là *Nghe âm chọn hình*.
+- [x] **Minigame Hub v2:** Thiết kế lại Hub với Hero hiển thị 2 linh vật, thẻ chọn minigame nổi bật có ảnh minh họa, khu vực nạp CSV và cấu hình ván chơi tinh gọn.
+- [x] **Minigame 2 (*Lost Kitty*):** Game flashcard theo cốt truyện mèo con đi lạc tìm đường về nhà; có màn hình cốt truyện + chọn 3 kiểu câu hỏi trước khi chơi; đợi bấm `"Mở câu hỏi ngay"` ở ngã ba đầu tiên; nhúng 3 flashcard trên nền ngã ba làm mờ và chỉ hiện rõ lại khi kết thúc lượt; dùng 3 mạng ❤️ (sai ẩn thẻ & mất 1 ❤️); thắng khi mèo đứng trước cửa ngôi nhà (`kitty-home-cottage.jpg`); khung sân chơi `16:9` đồng kích thước với *Word Defense*.
+- [x] **Kiến trúc & Công nghệ:** Web App chạy `localhost` (**React + TypeScript + Vite**) theo mô hình **Minigame Hub**; đã hoàn thiện Minigame 1 (*Word Defense*) và Minigame 2 (*Lost Kitty*).

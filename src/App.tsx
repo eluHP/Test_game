@@ -1,19 +1,15 @@
 import React, { useRef, useState } from 'react';
 import { SAMPLE_LESSON_PACK } from './core/data/sampleLesson';
 import { DIFFICULTIES } from './core/types/difficulty';
-import {
-  DifficultyId,
-  GameSessionResult,
-  LessonPack,
-} from './core/types/lesson';
+import { GameSessionResult, LessonPack } from './core/types/lesson';
 import { HubScreen } from './hub/HubScreen';
 import { ResultModal } from './hub/ResultModal';
+import { ListenPickGame } from './minigames/listen-pick/ListenPickGame';
 import { WordDefenseGame } from './minigames/word-defense/WordDefenseGame';
 
 export const App: React.FC = () => {
   const [lessonPack, setLessonPack] = useState<LessonPack>(SAMPLE_LESSON_PACK);
   const [wordCount, setWordCount] = useState<number>(10);
-  const [difficultyId, setDifficultyId] = useState<DifficultyId>('normal');
   const [soundEnabled, setSoundEnabled] = useState<boolean>(true);
   const [activeMinigameId, setActiveMinigameId] = useState<string | null>(null);
   const [sessionKey, setSessionKey] = useState<number>(1);
@@ -58,7 +54,17 @@ export const App: React.FC = () => {
           key={sessionKey}
           lessonPack={lessonPack}
           wordCount={Math.min(wordCount, lessonPack.items.length)}
-          difficulty={DIFFICULTIES[difficultyId]}
+          difficulty={DIFFICULTIES.easy}
+          soundEnabled={soundEnabled}
+          onFinish={setLastResult}
+          onExitToHub={handleBackToHub}
+        />
+      ) : activeMinigameId === 'listen-pick' ? (
+        <ListenPickGame
+          key={sessionKey}
+          lessonPack={lessonPack}
+          wordCount={Math.min(wordCount, lessonPack.items.length)}
+          difficulty={DIFFICULTIES.easy}
           soundEnabled={soundEnabled}
           onFinish={setLastResult}
           onExitToHub={handleBackToHub}
@@ -67,12 +73,10 @@ export const App: React.FC = () => {
         <HubScreen
           lessonPack={lessonPack}
           wordCount={wordCount}
-          difficultyId={difficultyId}
           soundEnabled={soundEnabled}
           onUpdateLessonPack={handleUpdateLessonPack}
           onResetDefaultPack={handleResetDefaultPack}
           onChangeWordCount={setWordCount}
-          onChangeDifficulty={setDifficultyId}
           onToggleSound={() => setSoundEnabled((s) => !s)}
           onStartMinigame={handleStartMinigame}
         />

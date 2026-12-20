@@ -11,10 +11,10 @@ export const MINIGAME_REGISTRY: MinigameDescriptor[] = [
   },
   {
     id: 'listen-pick',
-    title: 'Nghe âm chọn hình',
+    title: 'Lost Kitty',
     subtitle:
-      'Nghe phát âm từ vựng và chọn đúng bức tranh tương ứng (sử dụng chung file CSV bài học).',
-    badge: 'Sắp ra mắt',
-    available: false,
+      'Giúp chú mèo đi lạc qua từng ngã ba: nghe hoặc đọc từ vựng, chọn đúng 1 trong 3 flashcard để nhận chỉ dẫn rẽ trái/rẽ phải về nhà!',
+    badge: 'Đang mở',
+    available: true,
   },
 ];
