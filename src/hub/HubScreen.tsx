@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { generateSampleCsv } from '../core/csv/converter';
 import { loadFilesToLessonPack } from '../core/csv/browserLoader';
 import { SproutMascot } from '../core/mascot/SproutMascot';
@@ -20,7 +20,7 @@ interface HubScreenProps {
 interface MinigameVisualMeta {
   coverImage: string;
   skillTag: string;
-  accent: 'green' | 'amber' | 'blue' | 'rose';
+  accent: 'green' | 'amber' | 'blue' | 'rose' | 'teal';
 }
 
 const MINIGAME_VISUALS: Record<string, MinigameVisualMeta> = {
@@ -44,6 +44,11 @@ const MINIGAME_VISUALS: Record<string, MinigameVisualMeta> = {
     skillTag: '⚡✅ Phản xạ Yes / No',
     accent: 'rose',
   },
+  'word-race': {
+    coverImage: '/assets/word-race-meadow.jpg',
+    skillTag: '🐎🏁 Đối kháng 2 đội',
+    accent: 'teal',
+  },
 };
 
 export const HubScreen: React.FC<HubScreenProps> = ({
@@ -60,6 +65,42 @@ export const HubScreen: React.FC<HubScreenProps> = ({
   const folderInputRef = useRef<HTMLInputElement>(null);
   const [showPreview, setShowPreview] = useState(false);
   const [loadStatus, setLoadStatus] = useState<string | null>(null);
+  const [visibleCount, setVisibleCount] = useState<number>(() => {
+    if (typeof window === 'undefined') return 3;
+    if (window.innerWidth < 640) return 1;
+    if (window.innerWidth < 960) return 2;
+    return 3;
+  });
+  const [carouselIndex, setCarouselIndex] = useState(0);
+
+  const maxStartIndex = Math.max(0, MINIGAME_REGISTRY.length - visibleCount);
+
+  useEffect(() => {
+    const updateCount = () => {
+      const next =
+        window.innerWidth < 640 ? 1 : window.innerWidth < 960 ? 2 : 3;
+      setVisibleCount(next);
+      setCarouselIndex((prev) =>
+        Math.min(prev, Math.max(0, MINIGAME_REGISTRY.length - next))
+      );
+    };
+    window.addEventListener('resize', updateCount);
+    return () => window.removeEventListener('resize', updateCount);
+  }, []);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+      if (e.key === 'ArrowLeft') {
+        setCarouselIndex((i) => Math.max(0, i - 1));
+      } else if (e.key === 'ArrowRight') {
+        setCarouselIndex((i) => Math.min(maxStartIndex, i + 1));
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [maxStartIndex]);
 
   const handleFilesSelected = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files;
@@ -133,7 +174,7 @@ export const HubScreen: React.FC<HubScreenProps> = ({
         </div>
       </header>
 
-      {/* Section 1: Featured Minigame Arcade Cards */}
+      {/* Section 1: Single-Row Minigame Carousel with Left / Right Controls */}
       <section className="hub-games-section" aria-label="Chọn Minigame">
         <div className="hub-section-head">
           <h2>🎮 Chọn Minigame để chơi ngay</h2>
@@ -142,67 +183,130 @@ export const HubScreen: React.FC<HubScreenProps> = ({
           </span>
         </div>
 
-        <div className="minigame-showcase-grid">
-          {MINIGAME_REGISTRY.map((mg) => {
-            const visual = MINIGAME_VISUALS[mg.id];
-            return (
-              <article
-                key={mg.id}
-                className={`minigame-card-v2 ${
-                  mg.available ? 'is-available' : 'is-upcoming'
-                } accent-${visual?.accent ?? 'green'}`}
-              >
-                <div className="mg-cover-wrap">
-                  {visual && (
-                    <img
-                      src={visual.coverImage}
-                      alt={mg.title}
-                      className="mg-cover-img"
-                      draggable={false}
-                    />
-                  )}
-                  <div className="mg-cover-overlay" />
-                  <div className="mg-cover-badges">
-                    <span className="mg-skill-tag">
-                      {visual?.skillTag ?? '🎯 Minigame'}
-                    </span>
-                    <span
-                      className={`mg-badge ${
-                        mg.available ? 'badge-live' : 'badge-soon'
-                      }`}
-                    >
-                      {mg.badge}
-                    </span>
-                  </div>
-                  <div className="mg-cover-mascot">
-                    {mg.id === 'listen-pick' || mg.id === 'silly-catch' ? (
-                      <CatMascot mood="curious" size={76} />
-                    ) : (
-                      <SproutMascot mood="happy" size={72} />
-                    )}
-                  </div>
-                </div>
+        <div className="hub-carousel-shell">
+          <button
+            type="button"
+            className="carousel-nav-btn"
+            onClick={() => setCarouselIndex((i) => Math.max(0, i - 1))}
+            disabled={carouselIndex === 0}
+            aria-label="Game trước"
+            title="Qua trái (←)"
+          >
+            ◀
+          </button>
 
-                <div className="mg-card-body">
-                  <h3>{mg.title}</h3>
-                  <p>{mg.subtitle}</p>
-                  {mg.available ? (
-                    <button
-                      type="button"
-                      className={`btn-play mg-play-btn accent-${visual?.accent ?? 'green'}`}
-                      onClick={() => onStartMinigame(mg.id)}
+          <div className="carousel-viewport">
+            <div
+              className="carousel-track"
+              style={
+                {
+                  '--visible-count': visibleCount,
+                  transform: `translateX(calc(-100% * ${carouselIndex} / ${visibleCount}))`,
+                } as React.CSSProperties
+              }
+            >
+              {MINIGAME_REGISTRY.map((mg) => {
+                const visual = MINIGAME_VISUALS[mg.id];
+                return (
+                  <div key={mg.id} className="carousel-slide">
+                    <article
+                      className={`minigame-card-v2 ${
+                        mg.available ? 'is-available' : 'is-upcoming'
+                      } accent-${visual?.accent ?? 'green'}`}
                     >
-                      Chơi ngay ({effectiveWordCount} từ) ▶
-                    </button>
-                  ) : (
-                    <button type="button" className="btn-disabled" disabled>
-                      Đang lên kế hoạch phát triển
-                    </button>
-                  )}
-                </div>
-              </article>
-            );
-          })}
+                      <div className="mg-cover-wrap">
+                        {visual && (
+                          <img
+                            src={visual.coverImage}
+                            alt={mg.title}
+                            className="mg-cover-img"
+                            draggable={false}
+                          />
+                        )}
+                        <div className="mg-cover-overlay" />
+                        <div className="mg-cover-badges">
+                          <span className="mg-skill-tag">
+                            {visual?.skillTag ?? '🎯 Minigame'}
+                          </span>
+                          <span
+                            className={`mg-badge ${
+                              mg.available ? 'badge-live' : 'badge-soon'
+                            }`}
+                          >
+                            {mg.badge}
+                          </span>
+                        </div>
+                        <div className="mg-cover-mascot">
+                          {mg.id === 'listen-pick' ||
+                          mg.id === 'silly-catch' ||
+                          mg.id === 'word-race' ? (
+                            <CatMascot
+                              mood={mg.id === 'word-race' ? 'home' : 'curious'}
+                              size={76}
+                            />
+                          ) : (
+                            <SproutMascot mood="happy" size={72} />
+                          )}
+                        </div>
+                      </div>
+
+                      <div className="mg-card-body">
+                        <h3>{mg.title}</h3>
+                        <p>{mg.subtitle}</p>
+                        {mg.available ? (
+                          <button
+                            type="button"
+                            className={`btn-play mg-play-btn accent-${visual?.accent ?? 'green'}`}
+                            onClick={() => onStartMinigame(mg.id)}
+                          >
+                            Chơi ngay ({effectiveWordCount} từ) ▶
+                          </button>
+                        ) : (
+                          <button type="button" className="btn-disabled" disabled>
+                            Đang lên kế hoạch phát triển
+                          </button>
+                        )}
+                      </div>
+                    </article>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          <button
+            type="button"
+            className="carousel-nav-btn"
+            onClick={() =>
+              setCarouselIndex((i) => Math.min(maxStartIndex, i + 1))
+            }
+            disabled={carouselIndex >= maxStartIndex}
+            aria-label="Game tiếp theo"
+            title="Qua phải (→)"
+          >
+            ▶
+          </button>
+        </div>
+
+        <div className="carousel-footer">
+          <div className="carousel-dots" role="tablist" aria-label="Trang minigame">
+            {Array.from({ length: maxStartIndex + 1 }).map((_, idx) => (
+              <button
+                key={idx}
+                type="button"
+                className={`carousel-dot ${
+                  idx === carouselIndex ? 'active' : ''
+                }`}
+                onClick={() => setCarouselIndex(idx)}
+                aria-label={`Xem nhóm game ${idx + 1}`}
+              />
+            ))}
+          </div>
+          <span className="carousel-counter">
+            Hiển thị {carouselIndex + 1}–
+            {Math.min(carouselIndex + visibleCount, MINIGAME_REGISTRY.length)}{' '}
+            / {MINIGAME_REGISTRY.length} minigame
+          </span>
         </div>
       </section>
 

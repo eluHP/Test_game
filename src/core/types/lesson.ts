@@ -63,6 +63,9 @@ export interface GameSessionResult {
   nearHits: number;
   misses: number;
   mistypedWords: MistypedWordSummary[];
+  customHeading?: string;
+  customSubtitle?: string;
+  customStats?: Array<{ value: string | number; label: string }>;
 }
 
 export interface MinigameProps {

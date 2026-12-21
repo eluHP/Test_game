@@ -18,8 +18,11 @@ export const ResultModal: React.FC<ResultModalProps> = ({
   const isKittyGame = result.minigameId === 'listen-pick';
   const isTilesGame = result.minigameId === 'mystery-tiles';
   const isSillyCatchGame = result.minigameId === 'silly-catch';
+  const isWordRaceGame = result.minigameId === 'word-race';
 
-  const heading = isSillyCatchGame
+  const heading = result.customHeading
+    ? result.customHeading
+    : isSillyCatchGame
     ? 'Tổng kết'
     : isKittyGame
     ? result.won
@@ -33,7 +36,9 @@ export const ResultModal: React.FC<ResultModalProps> = ({
     ? 'Chiến thắng tuyệt vời! 🎉'
     : 'Cây chạy vô nhà mất rồi! 🚪💨';
 
-  const subtitle = isSillyCatchGame
+  const subtitle = result.customSubtitle
+    ? result.customSubtitle
+    : isSillyCatchGame
     ? 'Kết quả lượt chơi Silly Catch (Yes / No) của bé.'
     : isKittyGame
     ? result.won
@@ -49,7 +54,7 @@ export const ResultModal: React.FC<ResultModalProps> = ({
     <div className="result-backdrop" role="dialog" aria-modal="true">
       <div className="result-card">
         <div className="result-header">
-          {isKittyGame ? (
+          {isKittyGame || isWordRaceGame ? (
             <CatMascot mood={result.won ? 'home' : 'oops'} size={96} />
           ) : isSillyCatchGame ? (
             <CatMascot mood={result.won ? 'happy' : 'oops'} size={96} />
@@ -63,38 +68,49 @@ export const ResultModal: React.FC<ResultModalProps> = ({
         </div>
 
         <div className="result-stats">
-          <div className="stat-box">
-            <span className="stat-num">{result.score}</span>
-            <span className="stat-label">Tổng điểm</span>
-          </div>
-          <div className="stat-box">
-            <span className="stat-num">
-              {result.clearedWords}/{result.totalTargetWords}
-            </span>
-            <span className="stat-label">
-              {isKittyGame
-                ? 'Ngã ba đã qua'
-                : isSillyCatchGame
-                ? 'Câu đã đúng'
-                : isTilesGame
-                ? 'Ảnh đã đoán'
-                : 'Từ đã hạ'}
-            </span>
-          </div>
-          <div className="stat-box">
-            <span className="stat-num">{result.exactHits}</span>
-            <span className="stat-label">
-              {isKittyGame || isSillyCatchGame ? 'Chọn đúng' : 'Đoán đúng'}
-            </span>
-          </div>
-          <div className="stat-box">
-            <span className="stat-num">
-              {isKittyGame || isSillyCatchGame ? result.misses : result.nearHits}
-            </span>
-            <span className="stat-label">
-              {isKittyGame || isSillyCatchGame ? 'Chọn sai' : 'Gần đúng'}
-            </span>
-          </div>
+          {result.customStats ? (
+            result.customStats.map((stat, idx) => (
+              <div key={idx} className="stat-box">
+                <span className="stat-num">{stat.value}</span>
+                <span className="stat-label">{stat.label}</span>
+              </div>
+            ))
+          ) : (
+            <>
+              <div className="stat-box">
+                <span className="stat-num">{result.score}</span>
+                <span className="stat-label">Tổng điểm</span>
+              </div>
+              <div className="stat-box">
+                <span className="stat-num">
+                  {result.clearedWords}/{result.totalTargetWords}
+                </span>
+                <span className="stat-label">
+                  {isKittyGame
+                    ? 'Ngã ba đã qua'
+                    : isSillyCatchGame
+                    ? 'Câu đã đúng'
+                    : isTilesGame
+                    ? 'Ảnh đã đoán'
+                    : 'Từ đã hạ'}
+                </span>
+              </div>
+              <div className="stat-box">
+                <span className="stat-num">{result.exactHits}</span>
+                <span className="stat-label">
+                  {isKittyGame || isSillyCatchGame ? 'Chọn đúng' : 'Đoán đúng'}
+                </span>
+              </div>
+              <div className="stat-box">
+                <span className="stat-num">
+                  {isKittyGame || isSillyCatchGame ? result.misses : result.nearHits}
+                </span>
+                <span className="stat-label">
+                  {isKittyGame || isSillyCatchGame ? 'Chọn sai' : 'Gần đúng'}
+                </span>
+              </div>
+            </>
+          )}
         </div>
 
         {result.mistypedWords.length > 0 && (
@@ -107,8 +123,8 @@ export const ResultModal: React.FC<ResultModalProps> = ({
                     <strong>{item.word}</strong>
                     {item.hint && <span> ({item.hint})</span>}
                     <span className="review-counts">
-                      {isKittyGame || isSillyCatchGame
-                        ? ` — chọn sai: ${item.missCount}`
+                      {isKittyGame || isSillyCatchGame || isWordRaceGame
+                        ? ` — trả lời sai: ${item.missCount}`
                         : ` — gần đúng: ${item.nearCount}, trượt: ${item.missCount}`}
                     </span>
                   </div>

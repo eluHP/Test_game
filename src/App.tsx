@@ -8,6 +8,7 @@ import { ListenPickGame } from './minigames/listen-pick/ListenPickGame';
 import { MysteryTilesGame } from './minigames/mystery-tiles/MysteryTilesGame';
 import { SillyCatchGame } from './minigames/silly-catch/SillyCatchGame';
 import { WordDefenseGame } from './minigames/word-defense/WordDefenseGame';
+import { WordRaceGame } from './minigames/word-race/WordRaceGame';
 
 export const App: React.FC = () => {
   const [lessonPack, setLessonPack] = useState<LessonPack>(SAMPLE_LESSON_PACK);
@@ -83,6 +84,16 @@ export const App: React.FC = () => {
         />
       ) : activeMinigameId === 'silly-catch' ? (
         <SillyCatchGame
+          key={sessionKey}
+          lessonPack={lessonPack}
+          wordCount={Math.min(wordCount, lessonPack.items.length)}
+          difficulty={DIFFICULTIES.easy}
+          soundEnabled={soundEnabled}
+          onFinish={setLastResult}
+          onExitToHub={handleBackToHub}
+        />
+      ) : activeMinigameId === 'word-race' ? (
+        <WordRaceGame
           key={sessionKey}
           lessonPack={lessonPack}
           wordCount={Math.min(wordCount, lessonPack.items.length)}

@@ -33,4 +33,12 @@ export const MINIGAME_REGISTRY: MinigameDescriptor[] = [
     badge: 'Mới',
     available: true,
   },
+  {
+    id: 'word-race',
+    title: 'Word Race',
+    subtitle:
+      'Đua ngựa đối kháng 2 đội trên đường đua chung với Mèo Con cầm cờ vẫy: trả lời đúng tiến +1 bước, sai đứng im và đổi lượt!',
+    badge: 'Mới',
+    available: true,
+  },
 ];
