@@ -25,4 +25,12 @@ export const MINIGAME_REGISTRY: MinigameDescriptor[] = [
     badge: 'Đang mở',
     available: true,
   },
+  {
+    id: 'silly-catch',
+    title: 'Silly Catch (Yes / No)',
+    subtitle:
+      'Phản xạ Đúng / Sai cực vui: nhìn flashcard lớn, nghe Mèo Con nói xem khớp hay nói nhầm rồi bấm thật nhanh YES hoặc NO!',
+    badge: 'Mới',
+    available: true,
+  },
 ];

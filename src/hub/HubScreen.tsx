@@ -20,7 +20,7 @@ interface HubScreenProps {
 interface MinigameVisualMeta {
   coverImage: string;
   skillTag: string;
-  accent: 'green' | 'amber' | 'blue';
+  accent: 'green' | 'amber' | 'blue' | 'rose';
 }
 
 const MINIGAME_VISUALS: Record<string, MinigameVisualMeta> = {
@@ -38,6 +38,11 @@ const MINIGAME_VISUALS: Record<string, MinigameVisualMeta> = {
     coverImage: '/assets/mystery-tiles-cover.jpg',
     skillTag: '🧩🔍 Lật ô đoán từ',
     accent: 'blue',
+  },
+  'silly-catch': {
+    coverImage: '/assets/silly-catch-cover.svg',
+    skillTag: '⚡✅ Phản xạ Yes / No',
+    accent: 'rose',
   },
 };
 
@@ -170,7 +175,7 @@ export const HubScreen: React.FC<HubScreenProps> = ({
                     </span>
                   </div>
                   <div className="mg-cover-mascot">
-                    {mg.id === 'listen-pick' ? (
+                    {mg.id === 'listen-pick' || mg.id === 'silly-catch' ? (
                       <CatMascot mood="curious" size={76} />
                     ) : (
                       <SproutMascot mood="happy" size={72} />
