@@ -1,7 +1,7 @@
 # Game Design Document (GDD) — Language Learning Minigame Hub
 
 > **Mục đích file:** Tài liệu sống (living document) lưu lại toàn bộ ý tưởng, quyết định thiết kế và kiến trúc kỹ thuật để team (User + AI) tiếp tục phát triển mà không bị mất ngữ cảnh.
-> **Trạng thái:** Đã hoàn thiện MVP Hub + Minigame 1 (*Word Defense*) + Minigame 2 (*Lost Kitty*) + Minigame 3 (*Mystery Tiles*) + Minigame 4 (*Silly Catch*) trên `localhost` (GDD v1.3).
+> **Trạng thái:** Đã hoàn thiện MVP Hub + Minigame 1 (*Word Defense*) + Minigame 2 (*Lost Kitty*) + Minigame 3 (*Mystery Tiles*) + Minigame 4 (*Silly Catch*) + Minigame 5 (*Word Race*) trên `localhost` (GDD v1.4).
 
 ---
 
@@ -32,7 +32,8 @@
       ├── word-defense/  # Minigame 1: Word Defense (PvZ gõ từ, mặc định mức Dễ)
       ├── listen-pick/   # Minigame 2: Lost Kitty (Flashcard tìm đường về nhà)
       ├── mystery-tiles/ # Minigame 3: Mystery Tiles (64 ô che ảnh mở dần đoán từ)
-      └── silly-catch/   # Minigame 4: Silly Catch (Phản xạ Đúng / Sai Yes / No)
+      ├── silly-catch/   # Minigame 4: Silly Catch (Phản xạ Đúng / Sai Yes / No)
+      └── word-race/     # Minigame 5: Word Race (Đua ngựa đối kháng 2 đội)
   ```
 
 ### 2.2. Các Minigame trong lộ trình
@@ -40,10 +41,11 @@
 - **Minigame 2: *Lost Kitty*** — Dùng chung `LessonPack`, giúp chú mèo con đi lạc vượt qua từng ngã ba bằng cách nghe/đọc từ vựng và chọn đúng 1 trong 3 flashcard để nhận chỉ dẫn rẽ Trái/Phải về nhà.
 - **Minigame 3: *Mystery Tiles*** — Dùng chung `LessonPack`, ảnh flashcard bị che bởi 64 ô vuông (`8×8`) mở dần theo thời gian; người chơi gõ đoán từ càng nhanh điểm càng cao.
 - **Minigame 4: *Silly Catch (Yes / No)*** — Dùng chung `LessonPack`, bé quan sát flashcard lớn và nghe/đọc từ Mèo Con nói để phản xạ bấm **✓ YES** (đúng) hoặc **✗ NO** (nói nhầm).
+- **Minigame 5: *Word Race*** — Game đối kháng 2 đội dùng chung `LessonPack`: 2 con ngựa đua trên đường đua chung hướng về vạch đích có Mèo Con cầm cờ vẫy; trả lời đúng tiến +1 bước, sai đứng im và đổi lượt.
 
 ### 2.3. Thiết kế Minigame Hub
 - **Hero Banner:** Hiển thị cả 2 linh vật (*Cây Bắp Cải* & *Mèo Con*) cùng thẻ tóm tắt nhanh số từ đang nạp, số từ mỗi ván và nút bật/tắt âm thanh nhanh.
-- **Thẻ chọn Minigame trực quan:** Đặt nổi bật ngay dưới Hero với ảnh minh họa thật, nhãn kỹ năng, linh vật và nút **Chơi ngay**.
+- **Thẻ chọn Minigame dạng 1 hàng ngang (Carousel):** Đặt nổi bật ngay dưới Hero với ảnh minh họa thật, nhãn kỹ năng, linh vật và nút **Chơi ngay**; cố định hiển thị gọn trên **1 hàng ngang** kèm **2 nút qua/lại (`◀` / `▶` và phím `←` / `→`)** để tìm và chuyển đổi nhanh giữa các minigame.
 - **Cấu hình ván chơi tinh gọn:** Bỏ phần chọn mức độ khó trên Hub (Word Defense tự dùng mức **Dễ**); giáo viên/người chơi chỉ cần nạp CSV/thư mục ảnh, chọn **số từ random** và bật/tắt **tự động phát âm (Audio/TTS)**.
 
 ---
@@ -153,6 +155,24 @@ Người chơi gõ từ hoặc cụm từ vào thanh nhập từ và xác nhận
 
 ---
 
+## 3E. Thiết kế chi tiết Minigame 5: Word Race (Đua ngựa đối kháng 2 đội)
+
+- **Bố cục sân chơi (`16:9` chia 2 bên):** Bên trái là **đường đua uốn lượn** trên đồng cỏ (`word-race-meadow.jpg`) chia ô đều nhau giúp đủ khoảng cách cho mọi số bước, với **2 chú ngựa** (`horse-red.png`, `horse-blue.png`) và **Mèo Con cầm cờ vẫy** ở vạch đích; bên phải là nhãn lượt gọn (`Lượt của: [Tên đội]`) cùng thẻ flashcard / khung nghe lớn; bên dưới là thanh nhập từ.
+- **Thiết lập trước ván (Công bằng cho lớp học):**
+  - Nhập tên **Đội 1** và **Đội 2**.
+  - Giáo viên chọn trực tiếp **Đội 1 hoặc Đội 2 đi trước** (dựa trên kết quả bốc thăm / oẳn-tù-tì thực tế).
+  - Chọn **số bước về đích** (có các mức gợi ý nhanh `5 / 8 / 10` và ô tùy chỉnh theo ý giáo viên).
+  - Chọn 1 trong 2 chế độ:
+    1. **Flashcard:** Hiện ảnh flashcard để đội tới lượt nhập từ.
+    2. **Nghe (Audio only):** Không hiện ảnh flashcard khi hỏi, chỉ phát âm thanh; **sau khi xác nhận gửi đáp án** mới hiển thị cả chữ và ảnh flashcard.
+- **Luật đua thuần túy (Không xúc xắc, không ô đặc biệt):**
+  - Mỗi lượt chỉ có **1 lần nhập và gửi duy nhất** (`Enter` hoặc nút Gửi).
+  - **Đúng 100%:** Ngựa của đội đang chơi tiến **+1 bước**; chuyển lượt sang đội còn lại (hoặc thắng ngay nếu chạm vạch đích).
+  - **Sai:** Ngựa đứng im, lưu từ vào danh sách từ sai, hiển thị nhanh đáp án đúng và chuyển lượt sang đội kia.
+  - **Hết danh sách từ giữa chừng:** Nếu hết hàng đợi từ ban đầu mà chưa có ngựa về đích, hệ thống **chỉ lặp lại các từ đã trả lời sai** trong phiên đó (nếu chưa có từ sai nào mới lấy tiếp từ file CSV).
+
+---
+
 ## 4. Công cụ Dữ liệu cho Giáo viên & Developer (CSV Pipeline)
 
 - **Đầu vào cho giáo viên:**
@@ -182,7 +202,7 @@ Người chơi gõ từ hoặc cụm từ vào thanh nhập từ và xác nhận
 
 ---
 
-## 6. Nhật ký Quyết định (Decision Log — GDD v1.0 → v1.3)
+## 6. Nhật ký Quyết định (Decision Log — GDD v1.0 → v1.4)
 
 - [x] Cảm hứng PvZ, 1 cây duy nhất (Cây Bắp Cải đeo kính tri thức bắn đạn vòng cung) + nhiều zombie mang đồ vật trên đầu.
 - [x] **Bố cục sân PvZ:** Tổng 5 hàng — **3 hàng cỏ giữa (3 × 8 ô)** hoạt động, **2 hàng ngoài cùng là đất**.
@@ -195,8 +215,9 @@ Người chơi gõ từ hoặc cụm từ vào thanh nhập từ và xác nhận
 - [x] **Target:** Click chuột vào zombie để chọn mục tiêu (hoặc `Tab` / `↑ ↓`).
 - [x] **Logic gần đúng:** Chỉ áp dụng cho từ/cụm từ **≥ 4 chữ cái** (4–6 ký tự: sai tối đa 1; ≥ 7 ký tự: sai tối đa 2). Lần 1 trừ 50% máu; lần 2 liên tiếp giữ lại 1 chút máu và **zombie nhấp nháy** để báo hiệu.
 - [x] **Dữ liệu giáo viên:** Nạp qua giao diện (chọn thư mục CSV + ảnh nội bộ, hoặc chọn file CSV kèm link URL ảnh), qua bộ **Converter trung gian** chuyển sang `LessonPack` chuẩn.
-- [x] **Minigame Hub v2:** Thiết kế lại Hub với Hero hiển thị 2 linh vật, thẻ chọn minigame nổi bật có ảnh minh họa, khu vực nạp CSV và cấu hình ván chơi tinh gọn.
+- [x] **Minigame Hub v2 (Carousel 1 hàng):** Hiển thị 2 linh vật ở Hero, thẻ chọn minigame cố định **1 hàng ngang** kèm 2 nút qua/lại (`◀` / `▶` và phím `←` / `→`), khu vực nạp CSV và cấu hình ván chơi tinh gọn.
 - [x] **Minigame 2 (*Lost Kitty*):** Game flashcard theo cốt truyện mèo con đi lạc tìm đường về nhà; có màn hình cốt truyện + chọn 3 kiểu câu hỏi trước khi chơi; đợi bấm `"Mở câu hỏi ngay"` ở ngã ba đầu tiên; nhúng 3 flashcard trên nền ngã ba làm mờ và chỉ hiện rõ lại khi kết thúc lượt; dùng 3 mạng ❤️ (sai ẩn thẻ & mất 1 ❤️); thắng khi mèo đứng trước cửa ngôi nhà (`kitty-home-cottage.jpg`); khung sân chơi `16:9` đồng kích thước với *Word Defense*.
 - [x] **Minigame 3 (*Mystery Tiles*):** Hiển thị 1 flashcard bị che bởi **64 ô (`8×8`)** tự động mở dần theo thời gian; gõ đoán nhanh để đạt điểm cao; khi mở hết 64 ô vẫn chưa đoán ra sẽ hiện **gợi ý 1–2 chữ cái**.
 - [x] **Minigame 4 (*Silly Catch — Yes / No*):** Phản xạ Đúng / Sai thân thiện cho mẫu giáo & tiểu học với linh vật Mèo Con và flashcard phóng lớn (`280×280px`); 2 chế độ (*Nghe & Nhìn chữ* / *Chỉ Nghe*); 2 nút gọn `YES` / `NO`; thanh thưởng tốc độ không ép thua, 3 mạng ❤️, Combo x3 và màn hình kết thúc chỉ ghi **`Tổng kết`**.
-- [x] **Kiến trúc & Công nghệ:** Web App chạy `localhost` (**React + TypeScript + Vite**) theo mô hình **Minigame Hub**; đã hoàn thiện Minigame 1 (*Word Defense*), Minigame 2 (*Lost Kitty*), Minigame 3 (*Mystery Tiles*) và Minigame 4 (*Silly Catch*).
+- [x] **Minigame 5 (*Word Race*):** Đua ngựa đối kháng 2 đội trên đường đua uốn lượn chia 2 bên với flashcard đối diện, ngựa Đỏ/Xanh (`horse-red.png`, `horse-blue.png`) trên đồng cỏ (`word-race-meadow.jpg`) và Mèo Con cầm cờ vẫy ở đích; nhãn lượt gọn `Lượt của: [Tên đội]`; đúng 100% tiến +1 bước, sai đứng im và chỉ lặp lại từ sai nếu hết hàng đợi.
+- [x] **Kiến trúc & Công nghệ:** Web App chạy `localhost` (**React + TypeScript + Vite**) theo mô hình **Minigame Hub**; đã hoàn thiện 5 minigame: *Word Defense*, *Lost Kitty*, *Mystery Tiles*, *Silly Catch* và *Word Race*.
