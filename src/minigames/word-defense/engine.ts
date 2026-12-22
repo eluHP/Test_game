@@ -1,5 +1,8 @@
 import { pickRandomWords } from '../../core/csv/converter';
-import { evaluateGuess } from '../../core/matching/wordMatcher';
+import {
+  evaluateGuess,
+  getPrimaryAnswer,
+} from '../../core/matching/wordMatcher';
 import {
   DifficultyConfig,
   GameSessionResult,
@@ -159,7 +162,8 @@ export function createWordDefenseState(
   let selectedWords = pickRandomWords(lessonPack.items, requestedWordCount);
   if (difficulty.preferShortFirst) {
     selectedWords = [...selectedWords].sort(
-      (a, b) => a.normalizedWord.length - b.normalizedWord.length
+      (a, b) =>
+        getPrimaryAnswer(a).length - getPrimaryAnswer(b).length
     );
   }
 
@@ -213,9 +217,10 @@ function recordMistake(
   item: VocabularyItem,
   kind: 'near' | 'miss'
 ): Record<string, MistypedWordSummary> {
-  const prev = mistakeMap[item.word] ?? {
-    word: item.word,
-    hint: item.hint,
+  const answerWord = getPrimaryAnswer(item);
+  const prev = mistakeMap[item.id] ?? {
+    word: answerWord,
+    hint: item.itemType === 1 ? item.word : item.hint,
     language: item.language,
     audio: item.audio,
     nearCount: 0,
@@ -223,7 +228,7 @@ function recordMistake(
   };
   return {
     ...mistakeMap,
-    [item.word]: {
+    [item.id]: {
       ...prev,
       nearCount: prev.nearCount + (kind === 'near' ? 1 : 0),
       missCount: prev.missCount + (kind === 'miss' ? 1 : 0),

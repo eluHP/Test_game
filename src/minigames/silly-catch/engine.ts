@@ -1,4 +1,5 @@
 import { pickRandomWords } from '../../core/csv/converter';
+import { getPrimaryAnswer } from '../../core/matching/wordMatcher';
 import {
   GameSessionResult,
   LessonPack,
@@ -174,19 +175,21 @@ export function submitYesNoAnswer(
   const nextScore = Math.max(0, state.score + WRONG_PENALTY_POINTS);
   const scoreDelta = nextScore - state.score;
 
-  const targetWord = question.shownItem;
-  const prevMistake = state.mistakeMap[targetWord.word] ?? {
-    word: targetWord.word,
-    hint: targetWord.hint,
-    language: targetWord.language,
-    audio: targetWord.audio,
+  const targetItem = question.shownItem;
+  const shownAnswer = getPrimaryAnswer(targetItem);
+  const spokenAnswer = getPrimaryAnswer(question.spokenItem);
+  const prevMistake = state.mistakeMap[targetItem.id] ?? {
+    word: shownAnswer,
+    hint: targetItem.itemType === 1 ? targetItem.word : targetItem.hint,
+    language: targetItem.language,
+    audio: targetItem.audio,
     nearCount: 0,
     missCount: 0,
   };
 
   const mistakeMap: Record<string, MistypedWordSummary> = {
     ...state.mistakeMap,
-    [targetWord.word]: {
+    [targetItem.id]: {
       ...prevMistake,
       missCount: prevMistake.missCount + 1,
     },
@@ -208,8 +211,8 @@ export function submitYesNoAnswer(
     scoreDelta,
     comboTriggered: false,
     feedbackText: question.isMatch
-      ? `Actually YES! (${question.shownItem.word})`
-      : `Actually NO! (${question.shownItem.word} ≠ ${question.spokenItem.word})`,
+      ? `Actually YES! (${shownAnswer})`
+      : `Actually NO! (${shownAnswer} ≠ ${spokenAnswer})`,
   };
 }
 

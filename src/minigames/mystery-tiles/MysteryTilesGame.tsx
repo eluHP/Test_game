@@ -6,6 +6,7 @@ import {
   playWinSfx,
 } from '../../core/audio/sfx';
 import { speakVocabulary } from '../../core/audio/tts';
+import { getPrimaryAnswer } from '../../core/matching/wordMatcher';
 import { MascotMood, SproutMascot } from '../../core/mascot/SproutMascot';
 import { MinigameProps } from '../../core/types/lesson';
 import {
@@ -15,6 +16,7 @@ import {
   calculateTileScore,
   createMysteryTilesState,
   getCurrentTileItem,
+  isMysteryTileEligible,
   MysteryTilesState,
   revealNextTiles,
   skipCurrentCard,
@@ -48,6 +50,7 @@ export const MysteryTilesGame: React.FC<MinigameProps> = ({
   const finishedRef = useRef(false);
 
   const currentItem = getCurrentTileItem(game);
+  const eligibleCount = lessonPack.items.filter(isMysteryTileEligible).length;
 
   // Focus input when entering game or advancing to next card
   useEffect(() => {
@@ -76,7 +79,7 @@ export const MysteryTilesGame: React.FC<MinigameProps> = ({
 
   // Trigger final result modal when all cards finished
   useEffect(() => {
-    if (finishedRef.current) return;
+    if (finishedRef.current || game.items.length === 0) return;
     if (game.status === 'won' || game.status === 'lost') {
       finishedRef.current = true;
       setMood('happy');
@@ -124,9 +127,9 @@ export const MysteryTilesGame: React.FC<MinigameProps> = ({
         `${outcome.feedbackText} (+${outcome.scoreDelta}đ)`,
         'exact'
       );
-      if (currentItem) {
+      if (currentItem && currentItem.itemType !== 1) {
         speakVocabulary(
-          currentItem.word,
+          getPrimaryAnswer(currentItem),
           currentItem.language || 'en',
           currentItem.audio,
           soundEnabled
@@ -161,9 +164,9 @@ export const MysteryTilesGame: React.FC<MinigameProps> = ({
   };
 
   const handleListenHint = () => {
-    if (!currentItem) return;
+    if (!currentItem || currentItem.itemType === 1) return;
     speakVocabulary(
-      currentItem.word,
+      getPrimaryAnswer(currentItem),
       currentItem.language || 'en',
       currentItem.audio,
       true
@@ -187,7 +190,7 @@ export const MysteryTilesGame: React.FC<MinigameProps> = ({
           </div>
           <div className="wd-hud-stats">
             <span className="hud-pill hud-progress">
-              🧩 Số thẻ: <strong>{wordCount}</strong>
+              🧩 Số thẻ: <strong>{Math.min(wordCount, eligibleCount)}</strong>
             </span>
             <span className="hud-pill hud-score">64 ô bí ẩn</span>
           </div>
@@ -238,6 +241,13 @@ export const MysteryTilesGame: React.FC<MinigameProps> = ({
               </div>
             </div>
 
+            {eligibleCount === 0 && (
+              <p className="mt-empty-warning" role="alert" style={{ color: '#b91c1c', fontWeight: 700, marginTop: 10 }}>
+                ⚠️ Bộ từ vựng hiện tại chưa có mục Vocab (type = 0) kèm ảnh hợp lệ.
+                Mystery Tiles chỉ sử dụng từ vựng có hình ảnh!
+              </p>
+            )}
+
             <div className="intro-footer">
               <button
                 type="button"
@@ -250,6 +260,7 @@ export const MysteryTilesGame: React.FC<MinigameProps> = ({
                 type="button"
                 className="btn-play intro-play-btn"
                 onClick={handleStart}
+                disabled={eligibleCount === 0}
               >
                 Bắt đầu lật ô! 🧩
               </button>
@@ -315,6 +326,7 @@ export const MysteryTilesGame: React.FC<MinigameProps> = ({
           <div className="mt-board-column">
             <div className="mt-wood-bezel">
               <div
+                key={`card-${game.currentIndex}-${currentItem?.id ?? 'none'}`}
                 className={`mt-picture-frame ${
                   game.roundCleared ? 'is-cleared' : ''
                 }`}
@@ -323,7 +335,11 @@ export const MysteryTilesGame: React.FC<MinigameProps> = ({
                   <img
                     src={currentItem.image}
                     alt={game.roundCleared ? currentItem.word : 'Flashcard bí ẩn'}
-                    className="mt-secret-img"
+                    className={`mt-secret-img ${
+                      game.revealedCount === 0 && !game.roundCleared
+                        ? 'is-hidden-initial'
+                        : ''
+                    }`}
                     draggable={false}
                   />
                 )}
@@ -342,7 +358,7 @@ export const MysteryTilesGame: React.FC<MinigameProps> = ({
 
                 {game.roundCleared && currentItem && (
                   <div className="mt-cleared-badge">
-                    ✨ {currentItem.word} ✨
+                    ✨ {getPrimaryAnswer(currentItem)} ✨
                   </div>
                 )}
               </div>
@@ -383,16 +399,18 @@ export const MysteryTilesGame: React.FC<MinigameProps> = ({
                   💡 Đã mở hết 64 ô! Gợi ý chữ cái cho bé:
                 </div>
                 <div className="mt-hint-letters">
-                  {buildLetterHint(currentItem.word)}
+                  {buildLetterHint(getPrimaryAnswer(currentItem))}
                 </div>
                 <div className="mt-hint-actions">
-                  <button
-                    type="button"
-                    className="btn-audio"
-                    onClick={handleListenHint}
-                  >
-                    🔊 Nghe phát âm
-                  </button>
+                  {currentItem.itemType !== 1 && (
+                    <button
+                      type="button"
+                      className="btn-audio"
+                      onClick={handleListenHint}
+                    >
+                      🔊 Nghe phát âm
+                    </button>
+                  )}
                   <button
                     type="button"
                     className="btn-secondary"

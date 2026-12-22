@@ -8,7 +8,8 @@ import {
   playThrowSfx,
   playWinSfx,
 } from '../../core/audio/sfx';
-import { speakVocabulary } from '../../core/audio/tts';
+import { speakVocabulary, stopSpeech } from '../../core/audio/tts';
+import { getPrimaryAnswer } from '../../core/matching/wordMatcher';
 import { MascotMood, SproutMascot } from '../../core/mascot/SproutMascot';
 import { MinigameProps } from '../../core/types/lesson';
 import {
@@ -103,28 +104,59 @@ export const WordDefenseGame: React.FC<MinigameProps> = ({
   const [shotAnim, setShotAnim] = useState<ShotAnimation | null>(null);
   const [retreatingZombies, setRetreatingZombies] = useState<ActiveZombie[]>([]);
   const [plantEscaping, setPlantEscaping] = useState(false);
+  const [isFlashcardZoomed, setIsFlashcardZoomed] = useState(false);
 
   const inputRef = useRef<HTMLInputElement>(null);
   const finishedRef = useRef(false);
   const autoSpeakTimerRef = useRef<number | null>(null);
+  const autoZoomTimerRef = useRef<number | null>(null);
+
+  const clearAutoZoomTimer = () => {
+    if (autoZoomTimerRef.current !== null) {
+      window.clearTimeout(autoZoomTimerRef.current);
+      autoZoomTimerRef.current = null;
+    }
+  };
+
+  const scheduleAutoZoom = () => {
+    clearAutoZoomTimer();
+    autoZoomTimerRef.current = window.setTimeout(() => {
+      autoZoomTimerRef.current = null;
+      setIsFlashcardZoomed(true);
+    }, 2000);
+  };
 
   useEffect(() => {
-    if (!showIntro) {
+    if (!showIntro && game.status === 'playing') {
       inputRef.current?.focus();
     }
-  }, [game.selectedZombieId, showIntro]);
+  }, [game.selectedZombieId, game.status, isFlashcardZoomed, showIntro]);
+
+  useEffect(() => {
+    if (!isFlashcardZoomed) return;
+    const handleEscape = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setIsFlashcardZoomed(false);
+      }
+    };
+    window.addEventListener('keydown', handleEscape);
+    return () => window.removeEventListener('keydown', handleEscape);
+  }, [isFlashcardZoomed]);
 
   useEffect(() => {
     return () => {
       if (autoSpeakTimerRef.current !== null) {
         window.clearTimeout(autoSpeakTimerRef.current);
       }
+      clearAutoZoomTimer();
     };
   }, []);
 
   useEffect(() => {
     if (game.status === 'playing' || finishedRef.current) return;
     finishedRef.current = true;
+    clearAutoZoomTimer();
+    setIsFlashcardZoomed(false);
 
     if (game.status === 'lost') {
       setMood('panic');
@@ -150,7 +182,10 @@ export const WordDefenseGame: React.FC<MinigameProps> = ({
   const hasUrgentZombie = game.activeZombies.some((z) => z.col <= 1);
 
   const speakTarget = (zombie: ActiveZombie | null | undefined) => {
-    if (!zombie) return;
+    if (!zombie || zombie.item.itemType === 1) {
+      stopSpeech();
+      return;
+    }
     speakVocabulary(
       zombie.item.word,
       zombie.item.language || 'en',
@@ -163,6 +198,9 @@ export const WordDefenseGame: React.FC<MinigameProps> = ({
     setShowIntro(false);
     setSlideIndex(0);
     speakTarget(selectedZombie);
+    if (selectedZombie) {
+      scheduleAutoZoom();
+    }
     window.setTimeout(() => inputRef.current?.focus(), 0);
   };
 
@@ -183,9 +221,17 @@ export const WordDefenseGame: React.FC<MinigameProps> = ({
       window.clearTimeout(autoSpeakTimerRef.current);
       autoSpeakTimerRef.current = null;
     }
+    clearAutoZoomTimer();
     setGame((prev) => selectZombieTarget(prev, zombie.id));
+    setIsFlashcardZoomed(true);
     speakTarget(zombie);
-    inputRef.current?.focus();
+    window.setTimeout(() => inputRef.current?.focus(), 0);
+  };
+
+  const handleCloseZoom = () => {
+    clearAutoZoomTimer();
+    setIsFlashcardZoomed(false);
+    window.setTimeout(() => inputRef.current?.focus(), 0);
   };
 
   const handleInputKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
@@ -225,6 +271,7 @@ export const WordDefenseGame: React.FC<MinigameProps> = ({
       window.clearTimeout(autoSpeakTimerRef.current);
       autoSpeakTimerRef.current = null;
     }
+    clearAutoZoomTimer();
 
     playThrowSfx(soundEnabled);
     const outcome = submitShot(game, inputText);
@@ -261,6 +308,7 @@ export const WordDefenseGame: React.FC<MinigameProps> = ({
     }, 1250);
 
     if (outcome.matchStatus === 'exact') {
+      setIsFlashcardZoomed(false);
       setMood('happy');
       if (outcome.comboTriggered) {
         playComboSfx(soundEnabled);
@@ -287,6 +335,7 @@ export const WordDefenseGame: React.FC<MinigameProps> = ({
           autoSpeakTimerRef.current = window.setTimeout(() => {
             speakTarget(nextTarget);
           }, 450);
+          scheduleAutoZoom();
         }
       }
     } else if (outcome.matchStatus === 'near') {
@@ -304,7 +353,7 @@ export const WordDefenseGame: React.FC<MinigameProps> = ({
   };
 
   const handlePlayHintAudio = () => {
-    if (!selectedZombie) return;
+    if (!selectedZombie || selectedZombie.item.itemType === 1) return;
     speakVocabulary(
       selectedZombie.item.word,
       selectedZombie.item.language || 'en',
@@ -335,6 +384,8 @@ export const WordDefenseGame: React.FC<MinigameProps> = ({
             type="button"
             className="btn-secondary btn-help"
             onClick={() => {
+              clearAutoZoomTimer();
+              setIsFlashcardZoomed(false);
               setSlideIndex(0);
               setShowIntro(true);
             }}
@@ -460,6 +511,35 @@ export const WordDefenseGame: React.FC<MinigameProps> = ({
           )}
         </div>
 
+        {/* Zoomed Target Flashcard Overlay (inside PvZ arena only) */}
+        {isFlashcardZoomed &&
+          selectedZombie &&
+          game.status === 'playing' &&
+          !showIntro && (
+            <div
+              className="wd-stage-zoom-overlay"
+              role="dialog"
+              aria-modal="false"
+              aria-label="Phóng to flashcard mục tiêu"
+              onClick={handleCloseZoom}
+            >
+              <div
+                className="wd-stage-zoom-card"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  inputRef.current?.focus();
+                }}
+              >
+                <img
+                  src={selectedZombie.item.image}
+                  alt="Zoomed vocabulary flashcard"
+                  className="wd-stage-zoom-image"
+                  draggable={false}
+                />
+              </div>
+            </div>
+          )}
+
         {/* Step-by-Step Multi-Slide Tutorial Overlay */}
         {showIntro && (
           <div className="intro-overlay" role="dialog" aria-modal="true">
@@ -521,7 +601,15 @@ export const WordDefenseGame: React.FC<MinigameProps> = ({
 
       {/* Bottom Target Card + Word Input Bar */}
       <footer className="wd-controls">
-        <div className="target-preview-card">
+        <div
+          className={`target-preview-card ${selectedZombie ? 'is-clickable' : ''}`}
+          onClick={() => {
+            if (selectedZombie && game.status === 'playing' && !showIntro) {
+              setIsFlashcardZoomed(true);
+            }
+          }}
+          title={selectedZombie ? 'Click để phóng to flashcard' : undefined}
+        >
           {selectedZombie ? (
             <>
               <img
@@ -530,25 +618,32 @@ export const WordDefenseGame: React.FC<MinigameProps> = ({
                 className="preview-thumb"
               />
               <div className="preview-meta">
-                <span className="preview-label">Target Zombie</span>
+                <span className="preview-label">Target Zombie 🔍</span>
                 {selectedZombie.blinking ? (
                   <span className="masked-hint-pill">
-                    Hint: {buildMaskedWordHint(selectedZombie.item.word)}
+                    Hint: {buildMaskedWordHint(getPrimaryAnswer(selectedZombie.item))}
                   </span>
                 ) : (
                   <span className="preview-hint">
-                    Listen &amp; type! (Tab / ↑ ↓ to switch)
+                    {selectedZombie.item.itemType === 1
+                      ? 'Read & type! (Tab / ↑ ↓ to switch)'
+                      : 'Listen & type! (Tab / ↑ ↓ to switch)'}
                   </span>
                 )}
               </div>
-              <button
-                type="button"
-                className="btn-audio"
-                onClick={handlePlayHintAudio}
-                title="Listen again"
-              >
-                🔊 Listen
-              </button>
+              {selectedZombie.item.itemType !== 1 && (
+                <button
+                  type="button"
+                  className="btn-audio"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handlePlayHintAudio();
+                  }}
+                  title="Listen again"
+                >
+                  🔊 Listen
+                </button>
+              )}
             </>
           ) : (
             <span className="preview-label">Preparing target...</span>

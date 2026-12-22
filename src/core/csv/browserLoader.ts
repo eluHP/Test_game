@@ -7,13 +7,15 @@ export interface LoadedLessonResult {
 }
 
 /**
- * Loads either a standalone CSV file (Way C: URLs or placeholders)
- * or a full folder containing 1 CSV + local image/audio files (Way A).
+ * Loads a single CSV file chosen or dropped by the teacher.
+ * Images are provided via URLs inside the `image` column (or fallback to `word`).
  */
 export async function loadFilesToLessonPack(
   fileList: FileList | File[]
 ): Promise<LoadedLessonResult> {
-  const files = Array.from(fileList);
+  const files = Array.from(fileList).filter(
+    (f) => !f.name.startsWith('~$') && !f.name.startsWith('.')
+  );
   const csvFile = files.find((f) => f.name.toLowerCase().endsWith('.csv'));
 
   if (!csvFile) {
@@ -23,50 +25,21 @@ export async function loadFilesToLessonPack(
         title: 'Chưa tìm thấy file CSV',
         language: 'en',
         items: [],
-        source: 'folder',
-        warnings: ['Thư mục hoặc tệp đã chọn không có file .csv nào.'],
+        source: 'csv',
+        warnings: ['Vui lòng chọn đúng tệp có định dạng .csv.'],
       },
       revokeUrls: () => {},
     };
   }
 
-  const createdUrls: string[] = [];
-  const fileMap = new Map<string, string>();
-
-  for (const file of files) {
-    if (file === csvFile) continue;
-    const objectUrl = URL.createObjectURL(file);
-    createdUrls.push(objectUrl);
-
-    const baseName = file.name.toLowerCase();
-    fileMap.set(baseName, objectUrl);
-
-    const relPath = (file as File & { webkitRelativePath?: string }).webkitRelativePath;
-    if (relPath) {
-      const normalizedRel = relPath.replace(/\\/g, '/').toLowerCase();
-      fileMap.set(normalizedRel, objectUrl);
-      // Also map path without top-level folder prefix (e.g. "lesson1/images/apple.png" -> "images/apple.png")
-      const slashIdx = normalizedRel.indexOf('/');
-      if (slashIdx !== -1) {
-        fileMap.set(normalizedRel.slice(slashIdx + 1), objectUrl);
-      }
-    }
-  }
-
   const csvText = await csvFile.text();
-  const isFolder = files.length > 1;
   const lessonPack = convertCsvToLessonPack(csvText, {
     title: csvFile.name.replace(/\.csv$/i, ''),
-    source: isFolder ? 'folder' : 'csv',
-    fileMap,
+    source: 'csv',
   });
 
   return {
     lessonPack,
-    revokeUrls: () => {
-      for (const url of createdUrls) {
-        URL.revokeObjectURL(url);
-      }
-    },
+    revokeUrls: () => {},
   };
 }

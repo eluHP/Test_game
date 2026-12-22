@@ -1,5 +1,8 @@
 import { pickRandomWords } from '../../core/csv/converter';
-import { evaluateGuess } from '../../core/matching/wordMatcher';
+import {
+  evaluateGuess,
+  getPrimaryAnswer,
+} from '../../core/matching/wordMatcher';
 import {
   GameSessionResult,
   LessonPack,
@@ -193,9 +196,10 @@ export function submitWordRaceAnswer(
     ? state.wrongPool
     : [...state.wrongPool, item];
 
-  const prevMistake = state.mistakeMap[item.word] ?? {
-    word: item.word,
-    hint: item.hint,
+  const expectedAnswer = getPrimaryAnswer(item);
+  const prevMistake = state.mistakeMap[item.id] ?? {
+    word: expectedAnswer,
+    hint: item.itemType === 1 ? item.word : item.hint,
     language: item.language,
     audio: item.audio,
     nearCount: 0,
@@ -212,7 +216,7 @@ export function submitWordRaceAnswer(
       turnCount,
       mistakeMap: {
         ...state.mistakeMap,
-        [item.word]: {
+        [item.id]: {
           ...prevMistake,
           missCount: prevMistake.missCount + 1,
         },
@@ -220,7 +224,7 @@ export function submitWordRaceAnswer(
     },
     isCorrect: false,
     winningTeam: null,
-    feedbackText: `Chưa đúng! Đáp án: ${item.word}`,
+    feedbackText: `Chưa đúng! Đáp án: ${expectedAnswer}`,
   };
 }
 

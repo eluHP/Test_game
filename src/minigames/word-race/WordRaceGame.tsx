@@ -4,7 +4,8 @@ import {
   playMissSfx,
   playWinSfx,
 } from '../../core/audio/sfx';
-import { speakVocabulary } from '../../core/audio/tts';
+import { speakVocabulary, stopSpeech } from '../../core/audio/tts';
+import { getPrimaryAnswer } from '../../core/matching/wordMatcher';
 import { MinigameProps } from '../../core/types/lesson';
 import { CatMascot } from '../listen-pick/CatMascot';
 import {
@@ -174,8 +175,13 @@ export const WordRaceGame: React.FC<MinigameProps> = ({
       return;
     }
 
+    if (game.currentItem.itemType === 1) {
+      stopSpeech();
+      return;
+    }
+
     speakVocabulary(
-      game.currentItem.word,
+      getPrimaryAnswer(game.currentItem),
       game.currentItem.language || 'en',
       game.currentItem.audio,
       soundEnabled
@@ -258,9 +264,9 @@ export const WordRaceGame: React.FC<MinigameProps> = ({
       playMissSfx(soundEnabled);
     }
 
-    if (current) {
+    if (current && current.itemType !== 1) {
       speakVocabulary(
-        current.word,
+        getPrimaryAnswer(current),
         current.language || 'en',
         current.audio,
         soundEnabled
@@ -277,9 +283,9 @@ export const WordRaceGame: React.FC<MinigameProps> = ({
   };
 
   const handleReplayAudio = () => {
-    if (!game.currentItem) return;
+    if (!game.currentItem || game.currentItem.itemType === 1) return;
     speakVocabulary(
-      game.currentItem.word,
+      getPrimaryAnswer(game.currentItem),
       game.currentItem.language || 'en',
       game.currentItem.audio,
       true
@@ -496,7 +502,9 @@ export const WordRaceGame: React.FC<MinigameProps> = ({
                 </div>
 
                 <div className="wr-card-stage">
-                  {game.mode === 'audio' && !game.roundResolved ? (
+                  {game.mode === 'audio' &&
+                  !game.roundResolved &&
+                  game.currentItem.itemType !== 1 ? (
                     <div className="wr-audio-mystery">
                       <div className="wr-audio-wave">🎧</div>
                       <div className="wr-audio-prompt">
@@ -528,7 +536,7 @@ export const WordRaceGame: React.FC<MinigameProps> = ({
                       />
                       {game.roundResolved && (
                         <div className="wr-revealed-word">
-                          {game.currentItem.word}
+                          {getPrimaryAnswer(game.currentItem)}
                         </div>
                       )}
                     </div>

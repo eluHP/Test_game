@@ -1,4 +1,5 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import { stopSpeech } from './core/audio/tts';
 import { SAMPLE_LESSON_PACK } from './core/data/sampleLesson';
 import { DIFFICULTIES } from './core/types/difficulty';
 import { GameSessionResult, LessonPack } from './core/types/lesson';
@@ -20,6 +21,10 @@ export const App: React.FC = () => {
 
   const revokePreviousUrlsRef = useRef<(() => void) | null>(null);
 
+  useEffect(() => {
+    return () => stopSpeech();
+  }, []);
+
   const handleUpdateLessonPack = (pack: LessonPack, revokeFn: () => void) => {
     revokePreviousUrlsRef.current?.();
     revokePreviousUrlsRef.current = revokeFn;
@@ -35,17 +40,20 @@ export const App: React.FC = () => {
   };
 
   const handleStartMinigame = (minigameId: string) => {
+    stopSpeech();
     setLastResult(null);
     setSessionKey((k) => k + 1);
     setActiveMinigameId(minigameId);
   };
 
   const handleReplay = () => {
+    stopSpeech();
     setLastResult(null);
     setSessionKey((k) => k + 1);
   };
 
   const handleBackToHub = () => {
+    stopSpeech();
     setLastResult(null);
     setActiveMinigameId(null);
   };

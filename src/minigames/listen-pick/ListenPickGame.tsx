@@ -7,7 +7,8 @@ import {
   playThrowSfx,
   playWinSfx,
 } from '../../core/audio/sfx';
-import { speakVocabulary } from '../../core/audio/tts';
+import { speakVocabulary, stopSpeech } from '../../core/audio/tts';
+import { getPrimaryAnswer } from '../../core/matching/wordMatcher';
 import { MinigameProps } from '../../core/types/lesson';
 import { CatMascot, CatMood } from './CatMascot';
 import {
@@ -102,11 +103,18 @@ export const ListenPickGame: React.FC<MinigameProps> = ({
     ) {
       return;
     }
-    if (!currentFork || game.questionMode === 'text') return;
+    if (
+      !currentFork ||
+      game.questionMode === 'text' ||
+      currentFork.target.itemType === 1
+    ) {
+      stopSpeech();
+      return;
+    }
 
     const timerId = window.setTimeout(() => {
       speakVocabulary(
-        currentFork.target.word,
+        getPrimaryAnswer(currentFork.target),
         currentFork.target.language || 'en',
         currentFork.target.audio,
         soundEnabled
@@ -164,9 +172,9 @@ export const ListenPickGame: React.FC<MinigameProps> = ({
   };
 
   const handleSpeakCurrent = () => {
-    if (!currentFork) return;
+    if (!currentFork || currentFork.target.itemType === 1) return;
     speakVocabulary(
-      currentFork.target.word,
+      getPrimaryAnswer(currentFork.target),
       currentFork.target.language || 'en',
       currentFork.target.audio,
       true
@@ -659,41 +667,50 @@ export const ListenPickGame: React.FC<MinigameProps> = ({
             <div className="lp-flashcard-overlay">
               <div className="lp-prompt-bar">
                 <div className="lp-prompt-main">
-                  {game.questionMode !== 'text' && (
-                    <button
-                      type="button"
-                      className="lp-speak-btn"
-                      onClick={handleSpeakCurrent}
-                      title="Nghe lại phát âm (phím R)"
-                    >
-                      🔊 {game.questionMode === 'audio' ? 'Nghe từ vựng' : 'Nghe'}
-                    </button>
-                  )}
+                  {game.questionMode !== 'text' &&
+                    currentFork.target.itemType !== 1 && (
+                      <button
+                        type="button"
+                        className="lp-speak-btn"
+                        onClick={handleSpeakCurrent}
+                        title="Nghe lại phát âm (phím R)"
+                      >
+                        🔊 {game.questionMode === 'audio' ? 'Nghe từ vựng' : 'Nghe'}
+                      </button>
+                    )}
 
-                  {game.questionMode === 'audio' ? (
+                  {game.questionMode === 'audio' &&
+                  currentFork.target.itemType !== 1 ? (
                     <div className="lp-audio-only-prompt">
                       <strong>Nghe từ và chọn đúng flashcard!</strong>
                       <span>Mỗi lần chọn sai mất 1 ❤️ và ẩn thẻ đó đi</span>
                     </div>
                   ) : (
                     <div className="lp-word-display">
-                      <span className="lp-word-label">Tìm hình cho từ:</span>
+                      <span className="lp-word-label">
+                        {currentFork.target.itemType === 1
+                          ? 'Chọn đáp án cho câu:'
+                          : 'Tìm hình cho từ:'}
+                      </span>
                       <strong className="lp-word-text">
-                        {currentFork.target.word}
+                        {currentFork.target.itemType === 1
+                          ? currentFork.target.word
+                          : getPrimaryAnswer(currentFork.target)}
                       </strong>
                     </div>
                   )}
 
-                  {game.questionMode === 'text' && (
-                    <button
-                      type="button"
-                      className="btn-audio"
-                      onClick={handleSpeakCurrent}
-                      title="Nghe phát âm hỗ trợ"
-                    >
-                      🔊
-                    </button>
-                  )}
+                  {game.questionMode === 'text' &&
+                    currentFork.target.itemType !== 1 && (
+                      <button
+                        type="button"
+                        className="btn-audio"
+                        onClick={handleSpeakCurrent}
+                        title="Nghe phát âm hỗ trợ"
+                      >
+                        🔊
+                      </button>
+                    )}
                 </div>
               </div>
 
@@ -721,7 +738,13 @@ export const ListenPickGame: React.FC<MinigameProps> = ({
                     >
                       <span className="lp-card-hotkey">{idx + 1}</span>
                       <div className="lp-card-img-wrap">
-                        <img src={card.item.image} alt={`Lựa chọn ${idx + 1}`} />
+                        {currentFork.target.itemType === 1 ? (
+                          <div className="lp-card-answer-text">
+                            {getPrimaryAnswer(card.item)}
+                          </div>
+                        ) : (
+                          <img src={card.item.image} alt={`Lựa chọn ${idx + 1}`} />
+                        )}
                       </div>
                     </button>
                   );

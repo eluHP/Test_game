@@ -1,4 +1,5 @@
 import { pickRandomWords } from '../../core/csv/converter';
+import { getPrimaryAnswer } from '../../core/matching/wordMatcher';
 import {
   DifficultyConfig,
   GameSessionResult,
@@ -80,9 +81,36 @@ function buildCardsForTarget(
   allItems: VocabularyItem[],
   forkIndex: number
 ): FlashcardOption[] {
-  const distractors = shuffleArray(
-    allItems.filter((item) => item.id !== target.id)
-  ).slice(0, 2);
+  const targetAnswer = getPrimaryAnswer(target).trim().toLowerCase();
+  const sameType = allItems.filter(
+    (item) => item.id !== target.id && item.itemType === target.itemType
+  );
+
+  // Never mix vocab (0) and phrase (1) cards on the same fork;
+  // also prefer distinct answer labels among the same itemType.
+  const distractors: VocabularyItem[] = [];
+  const seenAnswers = new Set<string>([targetAnswer]);
+  const shuffledSameType = shuffleArray(sameType);
+
+  for (const candidate of shuffledSameType) {
+    const ans = getPrimaryAnswer(candidate).trim().toLowerCase();
+    if (!seenAnswers.has(ans)) {
+      seenAnswers.add(ans);
+      distractors.push(candidate);
+      if (distractors.length === 2) break;
+    }
+  }
+
+  if (distractors.length < 2) {
+    const chosenIds = new Set(distractors.map((d) => d.id));
+    for (const candidate of shuffledSameType) {
+      if (!chosenIds.has(candidate.id)) {
+        distractors.push(candidate);
+        chosenIds.add(candidate.id);
+        if (distractors.length === 2) break;
+      }
+    }
+  }
 
   const chosen = shuffleArray([target, ...distractors]);
   return chosen.map((item, idx) => ({
@@ -100,8 +128,8 @@ function recordMistake(
   return {
     ...map,
     [item.id]: {
-      word: item.word,
-      hint: item.hint,
+      word: getPrimaryAnswer(item),
+      hint: item.itemType === 1 ? item.word : item.hint,
       language: item.language,
       audio: item.audio,
       nearCount: existing?.nearCount ?? 0,
@@ -116,7 +144,17 @@ export function createListenPickState(
   difficulty: DifficultyConfig,
   questionMode: QuestionMode = 'both'
 ): ListenPickState {
-  const picked = pickRandomWords(lessonPack.items, wordCount);
+  const countByType = new Map<number, number>();
+  for (const item of lessonPack.items) {
+    countByType.set(item.itemType, (countByType.get(item.itemType) ?? 0) + 1);
+  }
+  // Prefer item types that have at least 3 items so every fork has 3 same-type choices
+  const eligiblePool = lessonPack.items.filter(
+    (item) => (countByType.get(item.itemType) ?? 0) >= 3
+  );
+  const targetPool = eligiblePool.length > 0 ? eligiblePool : lessonPack.items;
+
+  const picked = pickRandomWords(targetPool, wordCount);
   const ordered = difficulty.preferShortFirst
     ? [...picked].sort((a, b) => a.word.length - b.word.length)
     : picked;

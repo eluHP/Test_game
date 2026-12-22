@@ -14,10 +14,11 @@ function makePack(words: string[]): LessonPack {
     id: w,
     word: w,
     normalizedWord: w.toLowerCase(),
-    acceptedAnswers: [],
+    acceptedAnswers: [w],
     image: `img-${w}.png`,
     rawImage: `img-${w}.png`,
     language: 'en',
+    itemType: 0,
   }));
 
   return {
@@ -95,6 +96,73 @@ describe('ListenPick (Lost Kitty) engine', () => {
     expect(result.won).toBe(false);
     expect(result.misses).toBe(3);
     expect(result.mistypedWords).toHaveLength(2);
+  });
+
+  it('never mixes vocab (type=0) and phrase (type=1) cards on the same fork', () => {
+    const vocabItems: VocabularyItem[] = ['apple', 'banana', 'cat', 'dog'].map(
+      (w) => ({
+        id: w,
+        word: w,
+        normalizedWord: w,
+        acceptedAnswers: [w],
+        image: `img-${w}.png`,
+        rawImage: `img-${w}.png`,
+        language: 'en',
+        itemType: 0,
+      })
+    );
+    const phraseItems: VocabularyItem[] = [
+      ['I ___ a student.', 'am'],
+      ['She ___ to school.', 'goes'],
+      ['What color is sky?', 'blue'],
+      ['Opposite of hot?', 'cold'],
+    ].map(([word, ans], idx) => ({
+      id: `phrase-${idx}`,
+      word,
+      normalizedWord: word.toLowerCase(),
+      acceptedAnswers: [ans],
+      image: `svg-${idx}`,
+      rawImage: '',
+      language: 'en',
+      itemType: 1,
+    }));
+
+    const mixedPack: LessonPack = {
+      id: 'mixed',
+      title: 'Mixed Pack',
+      language: 'en',
+      items: [...vocabItems, ...phraseItems],
+      source: 'builtin',
+      warnings: [],
+    };
+
+    const state = createListenPickState(mixedPack, 8, DIFFICULTIES.easy, 'both');
+    expect(state.forks).toHaveLength(8);
+    for (const fork of state.forks) {
+      expect(fork.cards).toHaveLength(3);
+      for (const card of fork.cards) {
+        expect(card.item.itemType).toBe(fork.target.itemType);
+      }
+    }
+
+    // If phrase has <3 items, vocab questions still only pick vocab cards
+    const vocabHeavyPack: LessonPack = {
+      ...mixedPack,
+      items: [...vocabItems, phraseItems[0]],
+    };
+    const heavyState = createListenPickState(
+      vocabHeavyPack,
+      5,
+      DIFFICULTIES.easy,
+      'both'
+    );
+    for (const fork of heavyState.forks) {
+      expect(fork.target.itemType).toBe(0);
+      expect(fork.cards).toHaveLength(3);
+      for (const card of fork.cards) {
+        expect(card.item.itemType).toBe(0);
+      }
+    }
   });
 
   it('reveals direction guidance on correct pick, nudges on wrong turn, and wins after last fork', () => {

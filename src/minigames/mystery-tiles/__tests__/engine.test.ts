@@ -21,10 +21,11 @@ function makePack(words: string[]): LessonPack {
     id: w,
     word: w,
     normalizedWord: w.toLowerCase(),
-    acceptedAnswers: [],
+    acceptedAnswers: [w],
     image: `img-${w}.png`,
     rawImage: `img-${w}.png`,
     language: 'en',
+    itemType: 0,
   }));
   return {
     id: 'test-pack',
@@ -111,5 +112,61 @@ describe('MysteryTiles engine', () => {
     expect(result.clearedWords).toBe(1);
     expect(result.totalTargetWords).toBe(2);
     expect(result.mistypedWords).toHaveLength(1);
+  });
+
+  it('uses only vocab items (type=0) with real images and excludes phrases or imageless items', () => {
+    const mixedPack: LessonPack = {
+      id: 'mixed-mt',
+      title: 'Mixed',
+      language: 'en',
+      source: 'csv',
+      warnings: [],
+      items: [
+        {
+          id: 'vocab-img',
+          word: 'apple',
+          normalizedWord: 'apple',
+          acceptedAnswers: ['apple'],
+          image: 'https://example.com/apple.png',
+          rawImage: 'https://example.com/apple.png',
+          language: 'en',
+          itemType: 0,
+        },
+        {
+          id: 'vocab-no-img',
+          word: 'banana',
+          normalizedWord: 'banana',
+          acceptedAnswers: ['banana'],
+          image: 'data:image/svg+xml;utf8,fallback',
+          rawImage: '',
+          language: 'en',
+          itemType: 0,
+        },
+        {
+          id: 'vocab-bad-url',
+          word: 'mango',
+          normalizedWord: 'mango',
+          acceptedAnswers: ['mango'],
+          image: 'data:image/svg+xml;utf8,fallback',
+          rawImage: 'not-a-url.png',
+          language: 'en',
+          itemType: 0,
+        },
+        {
+          id: 'phrase-1',
+          word: 'I ___ a student.',
+          normalizedWord: 'i ___ a student.',
+          acceptedAnswers: ['am'],
+          image: 'https://example.com/ignored.png',
+          rawImage: 'https://example.com/ignored.png',
+          language: 'en',
+          itemType: 1,
+        },
+      ],
+    };
+
+    const state = createMysteryTilesState(mixedPack, 10, DIFFICULTIES.easy);
+    expect(state.items).toHaveLength(1);
+    expect(state.items[0].id).toBe('vocab-img');
   });
 });

@@ -24,6 +24,8 @@ export interface DifficultyConfig {
 
 export interface VocabularyItem {
   id: string;
+  /** 0 = vocab (show image, fallback to word), 1 = phrase (always show word) */
+  itemType: number;
   word: string;
   normalizedWord: string;
   acceptedAnswers: string[];

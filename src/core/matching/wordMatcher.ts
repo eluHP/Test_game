@@ -69,18 +69,27 @@ export function getNearMatchThreshold(normalizedCandidate: string): number {
 }
 
 /**
- * Evaluate player's typed input against a zombie's vocabulary item.
+ * Returns the primary expected answer from acceptedAnswers.
+ */
+export function getPrimaryAnswer(
+  item: Pick<VocabularyItem, 'word' | 'acceptedAnswers'>
+): string {
+  return item.acceptedAnswers[0] ?? item.word;
+}
+
+/**
+ * Evaluate player's typed input strictly against acceptedAnswers.
  */
 export function evaluateGuess(
   guess: string,
-  item: Pick<VocabularyItem, 'word' | 'normalizedWord' | 'acceptedAnswers'>
+  item: Pick<VocabularyItem, 'acceptedAnswers'>
 ): MatchEvaluation {
   const normGuess = normalizeAnswer(guess);
   if (!normGuess) {
     return { status: 'miss' };
   }
 
-  const candidates = [item.normalizedWord, ...item.acceptedAnswers.map(normalizeAnswer)];
+  const candidates = item.acceptedAnswers.map(normalizeAnswer).filter(Boolean);
 
   for (const candidate of candidates) {
     if (normGuess === candidate) {

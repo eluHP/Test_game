@@ -6,7 +6,8 @@ import {
   playPanicSfx,
   playWinSfx,
 } from '../../core/audio/sfx';
-import { speakVocabulary } from '../../core/audio/tts';
+import { speakVocabulary, stopSpeech } from '../../core/audio/tts';
+import { getPrimaryAnswer } from '../../core/matching/wordMatcher';
 import { MinigameProps } from '../../core/types/lesson';
 import { CatMascot, CatMood } from '../listen-pick/CatMascot';
 import {
@@ -73,9 +74,12 @@ export const SillyCatchGame: React.FC<MinigameProps> = ({
   const currentQuestion = getCurrentQuestion(game);
 
   const speakCurrentClaim = (q = currentQuestion) => {
-    if (!q) return;
+    if (!q || q.spokenItem.itemType === 1) {
+      stopSpeech();
+      return;
+    }
     speakVocabulary(
-      q.spokenItem.word,
+      getPrimaryAnswer(q.spokenItem),
       q.spokenItem.language || 'en',
       q.spokenItem.audio,
       soundEnabled
@@ -160,10 +164,10 @@ export const SillyCatchGame: React.FC<MinigameProps> = ({
     } else {
       setMood('oops');
       playMissSfx(soundEnabled);
-      if (currentQuestion) {
+      if (currentQuestion && currentQuestion.shownItem.itemType !== 1) {
         window.setTimeout(() => {
           speakVocabulary(
-            currentQuestion.shownItem.word,
+            getPrimaryAnswer(currentQuestion.shownItem),
             currentQuestion.shownItem.language || 'en',
             currentQuestion.shownItem.audio,
             soundEnabled
@@ -197,7 +201,7 @@ export const SillyCatchGame: React.FC<MinigameProps> = ({
         e.preventDefault();
         if (currentQuestion) {
           speakVocabulary(
-            currentQuestion.spokenItem.word,
+            getPrimaryAnswer(currentQuestion.spokenItem),
             currentQuestion.spokenItem.language || 'en',
             currentQuestion.spokenItem.audio,
             true
@@ -317,30 +321,36 @@ export const SillyCatchGame: React.FC<MinigameProps> = ({
             <div className="sc-speaker-zone">
               <div className="sc-speech-bubble">
                 <div className="sc-speech-label">
-                  {game.mode === 'audio-only' && !game.roundResolved
+                  {game.mode === 'audio-only' &&
+                  !game.roundResolved &&
+                  currentQuestion.spokenItem.itemType !== 1
                     ? 'Listen carefully!'
                     : 'Is this...'}
                 </div>
                 <div className="sc-speech-word">
-                  {game.mode === 'audio-only' && !game.roundResolved
+                  {game.mode === 'audio-only' &&
+                  !game.roundResolved &&
+                  currentQuestion.spokenItem.itemType !== 1
                     ? '🔊 ???'
-                    : `"${currentQuestion.spokenItem.word}"?`}
+                    : `"${getPrimaryAnswer(currentQuestion.spokenItem)}"?`}
                 </div>
-                <button
-                  type="button"
-                  className="btn-audio sc-listen-btn"
-                  onClick={() =>
-                    speakVocabulary(
-                      currentQuestion.spokenItem.word,
-                      currentQuestion.spokenItem.language || 'en',
-                      currentQuestion.spokenItem.audio,
-                      true
-                    )
-                  }
-                  title="Listen again (R or Space)"
-                >
-                  🔊 Listen
-                </button>
+                {currentQuestion.spokenItem.itemType !== 1 && (
+                  <button
+                    type="button"
+                    className="btn-audio sc-listen-btn"
+                    onClick={() =>
+                      speakVocabulary(
+                        getPrimaryAnswer(currentQuestion.spokenItem),
+                        currentQuestion.spokenItem.language || 'en',
+                        currentQuestion.spokenItem.audio,
+                        true
+                      )
+                    }
+                    title="Listen again (R or Space)"
+                  >
+                    🔊 Listen
+                  </button>
+                )}
               </div>
 
               <div className="sc-presenter-row">
@@ -361,7 +371,7 @@ export const SillyCatchGame: React.FC<MinigameProps> = ({
                   />
                   {game.roundResolved && (
                     <div className="sc-revealed-word">
-                      {currentQuestion.shownItem.word}
+                      {getPrimaryAnswer(currentQuestion.shownItem)}
                     </div>
                   )}
                 </div>

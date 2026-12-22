@@ -1,5 +1,8 @@
 import { pickRandomWords } from '../../core/csv/converter';
-import { evaluateGuess } from '../../core/matching/wordMatcher';
+import {
+  evaluateGuess,
+  getPrimaryAnswer,
+} from '../../core/matching/wordMatcher';
 import {
   DifficultyConfig,
   GameSessionResult,
@@ -90,8 +93,8 @@ function recordMistake(
   return {
     ...map,
     [item.id]: {
-      word: item.word,
-      hint: item.hint,
+      word: getPrimaryAnswer(item),
+      hint: item.itemType === 1 ? item.word : item.hint,
       language: item.language,
       audio: item.audio,
       nearCount: (existing?.nearCount ?? 0) + (kind === 'near' ? 1 : 0),
@@ -100,14 +103,29 @@ function recordMistake(
   };
 }
 
+export function isMysteryTileEligible(item: VocabularyItem): boolean {
+  if (item.itemType !== 0) return false;
+  const raw = item.rawImage.trim();
+  const img = item.image.trim();
+  if (!raw || !img) return false;
+  // Exclude items where CSV converter fell back to a text-only SVG card
+  if (raw !== img && img.startsWith('data:image/svg+xml')) {
+    return false;
+  }
+  return true;
+}
+
 export function createMysteryTilesState(
   lessonPack: LessonPack,
   wordCount: number,
   difficulty: DifficultyConfig
 ): MysteryTilesState {
-  const picked = pickRandomWords(lessonPack.items, wordCount);
+  const eligibleItems = lessonPack.items.filter(isMysteryTileEligible);
+  const picked = pickRandomWords(eligibleItems, wordCount);
   const ordered = difficulty.preferShortFirst
-    ? [...picked].sort((a, b) => a.word.length - b.word.length)
+    ? [...picked].sort(
+        (a, b) => getPrimaryAnswer(a).length - getPrimaryAnswer(b).length
+      )
     : picked;
 
   return {

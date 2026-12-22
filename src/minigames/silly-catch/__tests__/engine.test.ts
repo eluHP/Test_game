@@ -14,10 +14,11 @@ function makePack(words: string[]): LessonPack {
     id: w,
     word: w,
     normalizedWord: w.toLowerCase(),
-    acceptedAnswers: [],
+    acceptedAnswers: [w],
     image: '',
     rawImage: '',
     language: 'en',
+    itemType: 0,
   }));
   return {
     id: 'test-pack',

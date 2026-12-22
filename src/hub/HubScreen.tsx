@@ -62,9 +62,12 @@ export const HubScreen: React.FC<HubScreenProps> = ({
   onStartMinigame,
 }) => {
   const csvInputRef = useRef<HTMLInputElement>(null);
-  const folderInputRef = useRef<HTMLInputElement>(null);
   const [showPreview, setShowPreview] = useState(false);
-  const [loadStatus, setLoadStatus] = useState<string | null>(null);
+  const [isDragging, setIsDragging] = useState(false);
+  const [loadStatus, setLoadStatus] = useState<{
+    text: string;
+    isError?: boolean;
+  } | null>(null);
   const [visibleCount, setVisibleCount] = useState<number>(() => {
     if (typeof window === 'undefined') return 3;
     if (window.innerWidth < 640) return 1;
@@ -102,22 +105,38 @@ export const HubScreen: React.FC<HubScreenProps> = ({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [maxStartIndex]);
 
-  const handleFilesSelected = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = e.target.files;
+  const processCsvFiles = async (files: FileList | File[]) => {
     if (!files || files.length === 0) return;
 
     const { lessonPack: nextPack, revokeUrls } =
       await loadFilesToLessonPack(files);
     if (nextPack.items.length > 0) {
       onUpdateLessonPack(nextPack, revokeUrls);
-      setLoadStatus(
-        `Đã nạp "${nextPack.title}" (${nextPack.items.length} từ vựng).`
-      );
+      setLoadStatus({
+        text: `Đã nạp "${nextPack.title}" (${nextPack.items.length} mục).`,
+      });
     } else {
       revokeUrls();
-      setLoadStatus(nextPack.warnings[0] ?? 'Không đọc được bài học từ CSV.');
+      setLoadStatus({
+        text: nextPack.warnings[0] ?? 'Không đọc được bài học từ CSV.',
+        isError: true,
+      });
+    }
+  };
+
+  const handleFilesSelected = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (e.target.files) {
+      await processCsvFiles(e.target.files);
     }
     e.target.value = '';
+  };
+
+  const handleDropCsv = async (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    setIsDragging(false);
+    if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+      await processCsvFiles(e.dataTransfer.files);
+    }
   };
 
   const handleDownloadSampleCsv = () => {
@@ -312,17 +331,19 @@ export const HubScreen: React.FC<HubScreenProps> = ({
 
       {/* Section 2: Teacher CSV Pipeline & Session Config */}
       <div className="hub-grid">
-        {/* Left Panel: Lesson Pack & CSV Loader */}
+        {/* Left Panel: Single-CSV Lesson Pack Loader */}
         <section className="hub-panel">
           <div className="panel-title-row">
-            <h2>📂 1. Bộ từ vựng buổi học (CSV + Ảnh)</h2>
+            <h2>📂 1. Bộ từ vựng buổi học (1 File CSV)</h2>
             {lessonPack.source !== 'builtin' && (
               <button
                 type="button"
                 className="btn-link"
                 onClick={() => {
                   onResetDefaultPack();
-                  setLoadStatus('Đã quay về bộ từ vựng mẫu mặc định.');
+                  setLoadStatus({
+                    text: 'Đã quay về bộ từ vựng mẫu mặc định.',
+                  });
                 }}
               >
                 ↺ Dùng lại bộ mẫu
@@ -334,8 +355,10 @@ export const HubScreen: React.FC<HubScreenProps> = ({
             <div>
               <div className="lesson-title">{lessonPack.title}</div>
               <div className="lesson-meta">
-                Tổng số từ: <strong>{lessonPack.items.length}</strong> • Ngôn
-                ngữ chính: <strong>{lessonPack.language.toUpperCase()}</strong>
+                Tổng số mục: <strong>{lessonPack.items.length}</strong> (
+                {lessonPack.items.filter((i) => i.itemType === 0).length} vocab •{' '}
+                {lessonPack.items.filter((i) => i.itemType === 1).length} phrase)
+                • Ngôn ngữ: <strong>{lessonPack.language.toUpperCase()}</strong>
               </div>
             </div>
             <span className="lesson-source-tag">
@@ -343,7 +366,7 @@ export const HubScreen: React.FC<HubScreenProps> = ({
             </span>
           </div>
 
-          {/* Hidden inputs for CSV file & Folder (CSV + images) */}
+          {/* Single CSV file input */}
           <input
             ref={csvInputRef}
             type="file"
@@ -351,18 +374,16 @@ export const HubScreen: React.FC<HubScreenProps> = ({
             hidden
             onChange={handleFilesSelected}
           />
-          <input
-            ref={folderInputRef}
-            type="file"
-            // @ts-expect-error webkitdirectory is supported in Chromium/Firefox/Edge
-            webkitdirectory=""
-            directory=""
-            multiple
-            hidden
-            onChange={handleFilesSelected}
-          />
 
-          <div className="csv-dropzone-box">
+          <div
+            className={`csv-dropzone-box ${isDragging ? 'is-dragging' : ''}`}
+            onDragOver={(e) => {
+              e.preventDefault();
+              setIsDragging(true);
+            }}
+            onDragLeave={() => setIsDragging(false)}
+            onDrop={handleDropCsv}
+          >
             <div className="csv-actions">
               <button
                 type="button"
@@ -373,13 +394,6 @@ export const HubScreen: React.FC<HubScreenProps> = ({
               </button>
               <button
                 type="button"
-                className="btn-secondary"
-                onClick={() => folderInputRef.current?.click()}
-              >
-                📁 Chọn thư mục (CSV + Ảnh)
-              </button>
-              <button
-                type="button"
                 className="btn-link"
                 onClick={handleDownloadSampleCsv}
               >
@@ -387,13 +401,25 @@ export const HubScreen: React.FC<HubScreenProps> = ({
               </button>
             </div>
             <p className="helper-note">
-              Hỗ trợ tên file ảnh trong thư mục (<code>apple.png</code>) hoặc
-              link URL ảnh trực tiếp (<code>https://...</code>) trong cột{' '}
-              <code>image</code>.
+              <strong>Bắt buộc:</strong> <code>word</code>,{' '}
+              <code>language</code>, <code>accepted_answers</code> (cách nhau{' '}
+              <code>|</code>), <code>type</code> (<code>0</code> = vocab hiện
+              ảnh, <code>1</code> = phrase hiện chữ). <strong>Tùy chọn:</strong>{' '}
+              <code>image</code> (link URL, để trống sẽ lấy <code>word</code>{' '}
+              thay thế), <code>hint</code>. Hỗ trợ kéo-thả &amp; dấu{' '}
+              <code>,</code> hoặc <code>;</code>.
             </p>
           </div>
 
-          {loadStatus && <div className="status-toast">{loadStatus}</div>}
+          {loadStatus && (
+            <div
+              className={`status-toast ${
+                loadStatus.isError ? 'is-error' : ''
+              }`}
+            >
+              {loadStatus.text}
+            </div>
+          )}
 
           {lessonPack.warnings.length > 0 && (
             <div className="warning-box">
@@ -413,7 +439,7 @@ export const HubScreen: React.FC<HubScreenProps> = ({
           >
             {showPreview
               ? '▲ Ẩn danh sách từ vựng'
-              : `▼ Xem trước ${lessonPack.items.length} từ đã nạp`}
+              : `▼ Xem trước ${lessonPack.items.length} mục đã nạp`}
           </button>
 
           {showPreview && (
@@ -423,6 +449,10 @@ export const HubScreen: React.FC<HubScreenProps> = ({
                   <img src={item.image} alt={item.word} />
                   <div>
                     <strong>{item.word}</strong>
+                    <small>
+                      [{item.itemType === 1 ? 'Phrase' : 'Vocab'}] →{' '}
+                      {item.acceptedAnswers[0]}
+                    </small>
                     {item.hint && <small>{item.hint}</small>}
                   </div>
                 </div>
